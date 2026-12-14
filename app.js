@@ -296,7 +296,7 @@ async function entregak(argi) {
   const zuzentzeko = zer.filter(e => e.egoera === 'entregatua').length;
   const notak = zer.filter(e => e.nota != null).map(e => +e.nota);
   app.innerHTML = goiburua('Entregak', zuzentzeko ? `📥 <b>${zuzentzeko}</b> entrega zuzentzeko. Sakatu lerro bat irekitzeko.` : 'Ez dago zuzentzeko entregarik. Sakatu lerro bat irekitzeko.') + (zer.length ?
-    zenbakiak([[zuzentzeko, 'Zuzentzeko', 'gorria'], [zer.filter(e => ['esleitua', 'lanean'].includes(e.egoera)).length, 'Lanean', 'horia'],
+    zenbakiak([[zuzentzeko, 'Zuzentzeko', 'gorria'], [zer.filter(e => ['esleitua', 'lanean'].includes(e.egoera)).length, 'Esleituta edo lanean', 'horia'],
       [notak.length, 'Ebaluatuta', 'berdea'], [notak.length ? (notak.reduce((a, b) => a + b, 0) / notak.length).toFixed(1) : '—', 'Batez besteko nota']]) + `
     <table><tr><th>Taldea</th><th>Matxura</th><th>Egoera</th><th>Entregatua</th><th>Nota</th></tr>
     ${zer.map(e => `<tr data-id="${e.id}" class="klik"><td>${esc(e.profilak.izena)}</td><td>${esc(e.matxurak.id)} · ${esc(e.matxurak.izenburua)}</td>
