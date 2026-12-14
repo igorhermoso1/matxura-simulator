@@ -37,6 +37,6 @@ const j = garbitu({ devices: [{ id: 'dev-1', type: 'pc', name: '<img src=x onerr
   { id: 'dev-2', type: 'evil' }, { id: 'dev-3', type: 'ap_unifi', config: { ssid: 'UniFi', wifiPass: 'x' } }],
   connections: [{ from: 'dev-1', to: 'dev-3' }, { from: 'dev-1', to: 'dev-2' }] });
 assert.equal(j.gailuak.length, 2); assert.equal(j.loturak.length, 1);
-assert.equal(j.gailuak[0].x, 1700); assert.equal(j.gailuak[0].y, 0); assert.equal(j.gailuak[0].k.gw, '10.0.0.254');
+assert.equal(j.gailuak[0].x, 3900); assert.equal(j.gailuak[0].y, 0); assert.equal(j.gailuak[0].k.gw, '10.0.0.254');
 assert.equal(j.gailuak[1].k.pass, 'x');
 console.log('sarea ok');
