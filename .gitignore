@@ -1,0 +1,11 @@
+# Catalogue holds teacher-only solutions: never publish it (the GitHub Pages repo is public). Keep a backup outside git.
+katalogoa.json
+*.local.json
+.env*
+# Internal notes and reference copies stay on the teacher's PC
+referencias/
+.claude/
+bitacora.md
+estudio_viabilidad.md
+transkripzioa.md
+proba/node_modules/
