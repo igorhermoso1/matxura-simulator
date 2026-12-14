@@ -1,0 +1,33 @@
+# Matxura Simulator
+
+Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikastola. Hay tres portales: **Taldea** (grupos t1–t5: resuelven las averías y las entregan), **Bezeroa** (cualquiera da parte de una avería) e **Irakaslea** (crea las matxurak, las asigna, corrige y pone nota).
+
+**Antes de nada, lee `bitacora.md` (el historial) y `hobekuntzak.md` (las ideas que el usuario ha marcado).**
+
+## Arquitectura
+- Web estática en GitHub Pages: https://igorhermoso1.github.io/matxura-simulator/ (repo público `igorhermoso1/matxura-simulator`, rama `main`).
+- Supabase, proyecto `isruuzdsaverhuxpvqmw`: tablas `profilak`, `matxurak`, `ebazpenak` (solo el profesor), `esleipenak`, con RLS mediante `irakaslea_da()`. Bucket privado `entregak`.
+- MCP de Supabase en `.mcp.json`, solo lectura, con OAuth: `/mcp` → supabase → Authenticate.
+
+## Ficheros clave
+- `index.html`, `app.js` (los tres portales), `style.css`, `config.js` (clave pública *publishable*).
+- `supabase/schema.sql`, `supabase/baimenak.sql`: esquema, RLS y triggers.
+- `tresnak/`: herramientas nativas que se cargan con `import()`:
+  - `sarea.js`: simulador de red estilo draw.io;
+  - `pc.js`: PC muntaia;
+  - `praktika.js`: práctica de averías;
+  - `laguntzailea.js`: el cubo de ayuda (preguntas frecuentes, sin IA).
+- `proba/`: `npm test` (RLS, sarea, pc, laguntzailea).
+- `katalogoa.json`: **local, en .gitignore** (contiene las soluciones). El profesor lo importa desde «Matxurak».
+
+## Normas
+- **No publicar nunca** `katalogoa.json`, `ebazpen_eredua` ni ninguna clave `service_role`/secreta. Revisar `git status` antes de cada push. No subir `.mcp.json`.
+- Interfaz en **euskera**. La bitácora y las respuestas al usuario, en **castellano**.
+- Colores Harrobia: navy #003082, sky #98D8E8, rojo #E8183A, blanco. La mascota es el cubo rojo (`irudiak/img/asistente-sprite.webp`, 6×3). El cubo del login no se toca.
+- Herramientas nativas dentro de la web: nada de iframes ni enlaces externos.
+- Modo ponytail **ultra**: el cambio más pequeño que resuelva la tarea entera, y terminar siempre diciendo qué se ha omitido y qué riesgos hay.
+- Commits terminados en `Co-Authored-By: Claude …`.
+
+## Skills del proyecto
+- `bitakora`: añadir una entrada a `bitacora.md` al acabar cada tarea.
+- `matxura-berria`: añadir una matxura a `katalogoa.json`.
