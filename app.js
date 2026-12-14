@@ -307,18 +307,17 @@ async function entregak(argi) {
   nabarmendu(argi && `tr[data-id="${argi}"]`);
 }
 
-async function matxurak(argi) {
+async function matxurak(argi, ireki) {
   const n = ++bista; fitxaAktiboa('Matxurak');
   const [zer, taldeak] = await Promise.all([
     // id as tiebreak: catalogue rows share one sortze_data, and a tie lets Postgres reshuffle rows after every update.
-    sb.from('matxurak').select('*, esleipenak(profilak(izena))').order('sortze_data', { ascending: false }).order('id').then(ok),
+    sb.from('matxurak').select('*, esleipenak(id, egoera, taldea, profilak(izena))').order('sortze_data', { ascending: false }).order('id').then(ok),
     sb.from('profilak').select('id, izena').eq('rola', 'taldea').order('izena').then(ok),
   ]);
   if (n !== bista) return;
   // New customer tickets first: they are the ones waiting for the teacher.
   zer.sort((a, b) => (b.jatorria === 'bezeroa' && b.egoera === 'berria') - (a.jatorria === 'bezeroa' && a.egoera === 'berria'));
   const berriak = zer.filter(m => m.jatorria === 'bezeroa' && m.egoera === 'berria').length;
-  const aukerak = taldeak.map(t => `<option value="${t.id}">${esc(t.izena)}</option>`).join('');
   app.innerHTML = goiburua('Matxurak', 'Katalogoa, bezeroen eskaerak eta esleipenak.') + `
     ${taldeak.length ? '' : '<p class="oharra">⚠️ Ez dago talde-konturik. Sortu Supabase-n (Authentication → Add user): <code>t1@matxura.test</code>, <code>t2@matxura.test</code>…</p>'}
     ${berriak ? `<p class="oharra">🆕 <b>${berriak}</b> bezero-matxura berri esleitzeko (goian).</p>` : ''}
@@ -338,13 +337,15 @@ async function matxurak(argi) {
         </form></details>
       <label class="txartela">📥 Inportatu katalogoa (katalogoa.json) <input type="file" id="kat" accept=".json"></label>
     </div>
-    ${zer.length ? `<p class="laguntza">${zer.length} matxura. Esleitzeko, aukeratu talde bat «Esleitu» zutabean.</p>
-    <table><tr><th>Kodea</th><th>Matxura</th><th>Jatorria</th><th>Egoera</th><th>Taldeak</th><th>Esleitu</th></tr>
-    ${zer.map(m => `<tr data-m="${esc(m.id)}"><td>${esc(m.id)}</td><td>${m.jatorria === 'bezeroa' && m.egoera === 'berria' ? '🆕 ' : ''}${esc(m.izenburua)}<br><small>${esc(KATEGORIA[m.kategoria] ?? 'kategoriarik gabe')}</small></td>
+    ${zer.length ? `<p class="laguntza">${zer.length} matxura. Sakatu lerro bat xehetasun guztiak ikusteko, talde bati edo gehiagori esleitzeko edo esleipena kentzeko.</p>
+    <table><tr><th>Kodea</th><th>Matxura</th><th>Jatorria</th><th>Egoera</th><th>Taldeak</th><th></th></tr>
+    ${zer.map(m => `<tr data-m="${esc(m.id)}" class="klik"><td>${esc(m.id)}</td><td>${m.jatorria === 'bezeroa' && m.egoera === 'berria' ? '🆕 ' : ''}${esc(m.izenburua)}<br><small>${esc(KATEGORIA[m.kategoria] ?? 'kategoriarik gabe')}</small> ${tresnaTxipak(m)}</td>
       <td>${esc(m.jatorria)}</td><td>${egoera(m.egoera)}</td><td>${m.esleipenak.map(e => esc(e.profilak?.izena)).join(', ') || '—'}</td>
-      <td><select data-m="${esc(m.id)}" aria-label="Esleitu ${esc(m.id)}"><option value="">Taldea…</option>${aukerak}</select></td></tr>`).join('')}</table>`
+      <td><button>Ireki / esleitu</button></td></tr>`).join('')}</table>`
     : hutsik('Ez dago matxurarik. Hasteko, sakatu goiko «📥 Inportatu katalogoa» eta aukeratu <code>katalogoa.json</code>, edo sortu bat «➕ Matxura berria»-rekin.')}`;
   nabarmendu(argi && `tr[data-m="${argi}"]`);
+  app.querySelectorAll('tr[data-m]').forEach(r => r.onclick = () => matxuraLeihoa(zer.find(m => m.id === r.dataset.m), taldeak));
+  if (ireki) matxuraLeihoa(zer.find(m => m.id === argi), taldeak);
 
   $('#f').onsubmit = ev => {
     ev.preventDefault();
@@ -365,24 +366,77 @@ async function matxurak(argi) {
     try { kat = JSON.parse(await ev.target.files[0].text()); if (!Array.isArray(kat)) throw 0; }
     catch { return mezua('JSON fitxategia ez da zuzena'); }
     mezua(`Inportatzen ${kat.length} matxura…`, true);
-    ok(await sb.from('matxurak').upsert(kat.map(k => ({
+    // Compare with what is stored so the teacher sees what really changed (upsert alone looks like nothing happened).
+    const lehen = Object.fromEntries(ok(await sb.from('matxurak').select('*')).map(m => [m.id, m]));
+    const errenkadak = kat.map(k => ({
       id: k.matxura_id, jatorria: 'katalogoa', izenburua: k.izenburua, bezeroa: k.bezeroa, deskribapena: k.deskribapena,
       kategoria: k.kategoria, zailtasuna: k.zailtasuna, entregagarriak: k.entregagarriak ?? [], vm_behar_da: !!k.vm_behar_da,
-      igorredes_eszenatokia: k.igorredes_eszenatokia ?? null }))));
+      igorredes_eszenatokia: k.igorredes_eszenatokia ?? null }));
+    const berdina = (a, b) => Object.keys(a).every(f => JSON.stringify(a[f] ?? null) === JSON.stringify(b[f] ?? null));
+    const berriak = errenkadak.filter(r => !lehen[r.id]), aldatuak = errenkadak.filter(r => lehen[r.id] && !berdina(r, lehen[r.id]));
+    if (berriak.length + aldatuak.length) ok(await sb.from('matxurak').upsert([...berriak, ...aldatuak]));
     ok(await sb.from('ebazpenak').upsert(kat.filter(k => k.ebazpen_eredua?.length)
       .map(k => ({ matxura_id: k.matxura_id, ebazpen_eredua: [].concat(k.ebazpen_eredua).join('\n') }))));
-    mezua(`📥 ${kat.length} matxura inportatuta (lehendik zeudenak eguneratuta).`, true);
+    const laburpena = `📥 Katalogoa inportatuta: <b>${berriak.length}</b> berri, <b>${aldatuak.length}</b> eguneratuta, <b>${errenkadak.length - berriak.length - aldatuak.length}</b> aldaketarik gabe.`;
     await matxurak();
+    app.querySelector('.tresna-barra')?.insertAdjacentHTML('afterend', `<p class="oharra">${laburpena}</p>`);
+    [...berriak, ...aldatuak].forEach(r => app.querySelector(`tr[data-m="${CSS.escape(r.id)}"]`)?.classList.add('aldatua'));
   });
-  app.querySelectorAll('select[data-m]').forEach(s => s.onchange = () => {
-    if (!s.value) return;
-    const taldea = s.selectedOptions[0].textContent;
-    lanean(s.closest('tr'), async () => {
-      ok(await sb.from('esleipenak').insert({ matxura_id: s.dataset.m, taldea: s.value }));
-      mezua(`✅ ${s.dataset.m} → ${taldea} esleituta`, true);
-      await matxurak(s.dataset.m);
-    }).finally(() => { if (s.isConnected) s.value = ''; });
+}
+
+// Tools a matxura asks for: recommended by data, or named in its deliverables.
+const tresnakMatxuran = m => [0, 1].filter(i => gomendatua(m, i)
+  || (m.entregagarriak ?? []).join(' ').toLowerCase().includes(['sare-simulagailu', 'pc muntaia'][i]));
+const tresnaTxipak = m => tresnakMatxuran(m).map(i => `<span class="tresna-txipa">${TRESNAK[i][0]}</span>`).join(' ');
+
+// Full matxura card for the teacher: everything about it, plus assign to several groups or unassign.
+function matxuraLeihoa(m, taldeak) {
+  const d = $('#leihoa'), esleituak = new Set(m.esleipenak.map(e => e.taldea));
+  const libreak = taldeak.filter(t => !esleituak.has(t.id));
+  d.innerHTML = `<header><h2>${esc(m.id)} · ${esc(m.izenburua)}</h2><button data-x aria-label="Itxi">✕</button></header>
+    <p class="laguntza">${egoera(m.egoera)} · ${esc(m.jatorria)} · ${IKONOA[m.kategoria] ?? '🛠️'} ${esc(KATEGORIA[m.kategoria] ?? 'kategoriarik gabe')}
+      · zailtasuna <span class="zailtasuna">${'●'.repeat(m.zailtasuna ?? 0) || '—'}</span>${m.bezeroa ? ` · 👤 ${esc(m.bezeroa)}` : ''} · ${data(m.sortze_data)}</p>
+    <h3>Bezeroaren mezua</h3><p class="testua">${esc(m.deskribapena)}</p>
+    ${m.entregagarriak?.length ? `<h3>Zer entregatu</h3><ul>${m.entregagarriak.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <h3>Tresnak</h3><p>${tresnaTxipak(m) || '—'}${m.igorredes_eszenatokia ? ` · eszenatokia: <b>${esc(m.igorredes_eszenatokia)}</b>` : ''}${m.vm_behar_da ? ' · 💻 Makina birtuala behar da' : ''}</p>
+    <details id="ebazpena"><summary>🔒 Ebazpen eredua (ikasleek ez dute ikusten)</summary><pre>Kargatzen…</pre></details>
+    <h3>Esleipenak</h3>
+    ${m.esleipenak.length ? `<ul class="esleipenak">${m.esleipenak.map(e => `<li>${esc(e.profilak?.izena)} ${egoera(e.egoera)}
+      <button data-kendu="${e.id}" class="arriskua">Esleipena kendu</button></li>`).join('')}</ul>` : '<p>Oraindik talde bati ere ez.</p>'}
+    ${libreak.length ? `<form id="esleitu"><fieldset><legend>Esleitu talde hauei</legend>
+      ${libreak.map(t => `<label class="aukera"><input type="checkbox" value="${t.id}"> ${esc(t.izena)}</label>`).join('')}</fieldset>
+      <button class="nagusia">Esleitu hautatutakoei</button></form>` : '<p class="laguntza">Talde guztiek dute matxura hau.</p>'}`;
+  d.querySelector('[data-x]').onclick = () => d.close();
+  d.querySelector('#ebazpena').addEventListener('toggle', async ev => {
+    const pre = ev.target.querySelector('pre');
+    if (ev.target.open && pre.textContent === 'Kargatzen…')
+      pre.textContent = ok(await sb.from('ebazpenak').select('ebazpen_eredua').eq('matxura_id', m.id).maybeSingle())?.ebazpen_eredua ?? 'Ez dago ebazpen eredurik.';
   });
+  d.querySelectorAll('[data-kendu]').forEach(b => b.onclick = () => {
+    const e = m.esleipenak.find(x => String(x.id) === b.dataset.kendu), izena = e.profilak?.izena;
+    const lana = e.egoera !== 'esleitua'
+      ? `\n\n⚠️ ${izena} taldeak lana du (${EGOERA[e.egoera]}). Ibilbidea, estekak eta nota galduko dira; igotako fitxategiak biltegian geratzen dira.` : '';
+    if (!confirm(`${m.id} matxuraren esleipena kendu ${izena} taldeari?${lana}`)) return;
+    lanean(d, async () => {
+      ok(await sb.from('esleipenak').delete().eq('id', e.id));
+      // The status trigger only runs on insert/update: with no group left the ticket is open again.
+      if (m.esleipenak.length === 1 && m.egoera === 'esleitua') ok(await sb.from('matxurak').update({ egoera: 'berria' }).eq('id', m.id));
+      mezua(`🗑️ ${m.id}: ${izena} taldearen esleipena kenduta`, true);
+      await matxurak(m.id, true);
+    });
+  });
+  const f = d.querySelector('#esleitu');
+  if (f) f.onsubmit = ev => {
+    ev.preventDefault();
+    const ids = [...f.querySelectorAll(':checked')].map(c => c.value);
+    if (!ids.length) return mezua('Aukeratu talde bat gutxienez.');
+    lanean(d, async () => {
+      ok(await sb.from('esleipenak').insert(ids.map(taldea => ({ matxura_id: m.id, taldea }))));
+      mezua(`✅ ${m.id} → ${ids.length} talde`, true);
+      await matxurak(m.id, true);
+    });
+  };
+  if (!d.open) d.showModal();
 }
 
 // ---------- Tresnak (native modules in tresnak/, ported from IGORREDES and IGORHARDWARE by Igor Hermoso) ----------
