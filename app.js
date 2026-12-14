@@ -1,10 +1,10 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, DOMEINUA } from './config.js';
+import { esc } from './tresnak/util.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = s => document.querySelector(s);
 const app = $('#app');
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const data = d => d ? new Date(d).toLocaleString('eu') : '—';
 const BUCKET = sb.storage.from('entregak');
 let ni = null; // my profile: { id, rola, izena }
@@ -73,7 +73,9 @@ async function hasi() {
 function saioa() {
   $('#nab').innerHTML = '';
   app.innerHTML = `<form id="f" class="txartela saioa">
-    <h1>Sartu</h1>
+    <img src="irudiak/menua.png" alt="" class="maskota">
+    <h1>Matxura Simulator</h1>
+    <p class="leloa">Benetako bezeroak, benetako matxurak. Sartu zure kontuarekin.</p>
     <label>Erabiltzailea <input name="u" required autocomplete="username" placeholder="t1"></label>
     <label>Pasahitza <input name="p" type="password" required autocomplete="current-password"></label>
     <button class="nagusia">Sartu</button>
@@ -100,14 +102,14 @@ const GIDA = {
     ['Matxurak', '2/5 · <b>Esleitu</b>: lerro bakoitzean aukeratu talde bat «Esleitu» zutabean. Lerroa nabarmenduta geratzen da eta taldearen izena «Taldeak» zutabean agertzen da.'],
     ['Entregak', '3/5 · <b>Entregak</b>: esleipen guztiak eta haien egoera. Sakatu lerro bat ibilbidea, fitxategiak eta ebazpen eredua ikusteko, eta jarri nota.'],
     ['Matxurak', '4/5 · <b>Bezeroen matxurak</b>: ikasle edo irakasleek «📨 Matxura bidali» fitxatik bidalitakoak hemen agertzen dira, 🆕 ikurrarekin eta goian. Esleitu talde bati.'],
-    ['🧰 Tresnak', '5/5 · <b>Tresnak</b>: PC Builder, IGORHARDWARE incidencias eta IGORREDES sare-simulagailua aplikazioaren barruan. Gida berriro ikusteko: «❔ Gida».'],
+    ['🧰 Tresnak', '5/5 · <b>Tresnak</b>: sare-simulagailua (diagrama logikoa eta fisikoa), PC muntaia eta matxura praktika, aplikazioaren barruan. Taldeek matxura barrutik irekitzen dituzte eta emaitza entregari atxikitzen diote; zuk entregan ikusiko duzu (irudia + «🔍 Simulagailuan ireki»). Gida berriro: «❔ Gida».'],
   ],
   taldea: [
     ['Gure matxurak', '1/5 · <b>Gure matxurak</b>: irakasleak esleitutako matxurak. Txartel bakoitzak dio zer egin hurrengo. Sakatu bat irekitzeko.'],
     ['Gure matxurak', '2/5 · Matxura barruan: irakurri <b>bezeroaren mezua</b> eta <b>«Zer entregatu»</b> zerrenda. Hori da ebaluatuko dena.'],
-    ['Gure matxurak', '3/5 · Idatzi <b>ebazpen ibilbidea</b> urratsez urrats, igo argazkiak/PDFak (10 MB arte) eta itsatsi estekak (makina birtuala Drive-n…). «Gorde» nahi beste aldiz.'],
+    ['Gure matxurak', '3/5 · Idatzi <b>ebazpen ibilbidea</b> urratsez urrats, igo argazkiak/PDFak (10 MB arte) eta itsatsi estekak (makina birtuala Drive-n…). Sareak edo PC muntaia? Sakatu matxura barruko <b>🌐 Sare-simulagailua</b> edo <b>🖥️ PC muntaia</b> eta bukatzean <b>«📎 Atxiki entregara»</b>. «Gorde» nahi beste aldiz.'],
     ['Gure matxurak', '4/5 · Prest zaudetenean: <b>«Entregatu»</b>. Irakasleak ebaluatu arte alda dezakezue; gero nota eta iruzkina ikusiko dituzue.'],
-    ['🧰 Tresnak', '5/5 · <b>Tresnak</b>: PC Builder (muntaketak), incidencias simulagailua eta IGORREDES (sareak). Gida berriro: «❔ Gida».'],
+    ['🧰 Tresnak', '5/5 · <b>Tresnak</b>: sare-simulagailua, PC muntaia eta matxura praktika libre entrenatzeko. Gida berriro: «❔ Gida».'],
   ],
   bezeroa: [
     ['📨 Matxura bidali', '1/3 · Zure ordenagailuak arazoren bat badu, <b>bete formularioa</b>: zer gertatzen den, noiztik eta zer probatu duzun.'],
@@ -171,7 +173,9 @@ async function esleipena(id) {
       <blockquote><b>${esc(m.bezeroa ?? 'Bezeroa')}:</b> ${esc(m.deskribapena)}</blockquote>
       ${m.entregagarriak.length ? `<h2>Zer entregatu</h2><ul>${m.entregagarriak.map(x => `<li>${estekatu(x)}</li>`).join('')}</ul>` : ''}
       ${m.vm_behar_da ? `<p class="oharra">Makina birtuala behar da: esportatu <code>.ova</code> gisa, igo zuen Drive edo OneDrive-ra, partekatu irakaslearekin eta itsatsi esteka behean.</p>` : ''}
-      ${m.igorredes_eszenatokia ? `<p><a href="https://igorhermoso1.github.io/IGORREDES/?eszenatokia=${encodeURIComponent(m.igorredes_eszenatokia)}" target="_blank" rel="noopener">IGORREDES ireki</a> (esportatu topologia ⬇️ eta igo hemen) · eszenatokia: <code>${esc(m.igorredes_eszenatokia)}</code></p>` : ''}
+      ${itxita ? '' : `<div class="tresna-botoiak"><b>🧰 Tresnak:</b>
+        ${TRESNAK.slice(0, 2).map(([t], i) => `<button data-tresna="${i}" class="${gomendatua(m, i) ? 'nagusia' : ''}">${t}${i === 0 && m.igorredes_eszenatokia ? ` · ${esc(m.igorredes_eszenatokia)}` : ''}${i === 1 && PC_BEZEROAK[m.id] ? ' · bezeroa kargatuta' : ''}</button>`).join('')}
+        <small>Emaitza «📎 Atxiki entregara» botoiarekin gehitzen da hemengo fitxategietara.</small></div>`}
       ${ebazpena ? `<details class="oharra"><summary>Ebazpen eredua (irakasleentzat)</summary><pre>${esc(ebazpena.ebazpen_eredua)}</pre></details>` : ''}
     </article>
     <form id="f" class="txartela">
@@ -181,7 +185,9 @@ async function esleipena(id) {
         <textarea name="estekak" rows="3" ${itxita ? 'readonly' : ''}>${esc(e.estekak)}</textarea></label>
       ${linkify(e.estekak)}
       <h2>Fitxategiak (${fitx.length})</h2>
-      <ul>${fitx.map((f, i) => `<li><a href="${estekak[i].signedUrl}" target="_blank" rel="noopener">${esc(f.name.replace(/^\d+-/, ''))}</a></li>`).join('') || '<li>Fitxategirik ez</li>'}</ul>
+      <ul class="fitxategiak">${fitx.map((f, i) => `<li><a href="${esc(estekak[i].signedUrl)}" target="_blank" rel="noopener">${esc(f.name.replace(/^\d+-/, ''))}</a>
+        ${/\.(png|jpe?g|webp|gif)$/i.test(f.name) ? `<a href="${esc(estekak[i].signedUrl)}" target="_blank" rel="noopener"><img src="${esc(estekak[i].signedUrl)}" alt="" loading="lazy"></a>` : ''}
+        ${/sarea\.json$/.test(f.name) ? `<button type="button" data-ikusi="${i}">🔍 Simulagailuan ireki</button>` : ''}</li>`).join('') || '<li>Fitxategirik ez</li>'}</ul>
       ${itxita ? '' : `<label>Igo fitxategiak (gehienez 10 MB bakoitza: argazkiak, PDF, txt…)
         <input type="file" name="fitx" multiple></label>
         <div class="botoiak"><button name="ekintza" value="lanean">💾 Gorde</button>
@@ -194,6 +200,16 @@ async function esleipena(id) {
       <button class="nagusia">✅ Ebaluatu</button></form>` : ''}`;
 
   app.querySelector('.atzera').onclick = () => ira ? entregak() : taldearenak();
+  app.querySelectorAll('[data-tresna]').forEach(b => b.onclick = () => tresnaMatxuran(e, +b.dataset.tresna));
+  // Open an attached topology read-only-ish in the simulator (a scratch copy: changes don't touch the delivery).
+  app.querySelectorAll('[data-ikusi]').forEach(b => b.onclick = () => lanean(b.parentElement, async () => {
+    const r = await fetch(estekak[b.dataset.ikusi].signedUrl);
+    localStorage.setItem('sarea-ikusi', await r.text());
+    ++bista; app.innerHTML = `<button class="atzera">← Atzera</button><h1>🔍 ${esc(m.id)} · ${esc(e.profilak?.izena ?? '')}: sarea</h1>
+      <p class="laguntza">Entregatutako topologiaren kopia: aldaketak ez dira entregan gordetzen.</p><div id="tresna"></div>`;
+    app.querySelector('.atzera').onclick = () => esleipena(e.id);
+    await TRESNAK[0][2]($('#tresna'), { gakoa: 'ikusi' });
+  }));
   if (!itxita) $('#f').onsubmit = ev => {
     ev.preventDefault();
     const f = ev.target, ekintza = ev.submitter.value;
@@ -353,22 +369,52 @@ async function matxurak(argi) {
   });
 }
 
-// ---------- Tresnak (simulators from IGORHARDWARE / IGORREDES, embedded live) ----------
-// Same origin (igorhermoso1.github.io) and no X-Frame-Options, so the live sites embed as-is: no copied code to keep in sync.
+// ---------- Tresnak (native modules in tresnak/, ported from IGORREDES and IGORHARDWARE by Igor Hermoso) ----------
+// Loaded on demand so login stays light.
 const TRESNAK = [
-  ['🖥️ PC Builder', 'https://igorhermoso1.github.io/IGORHARDWARE/#pcbuilder', 'Bezeroentzako PCak muntatu: osagai errealak, aurrekontua eta bateragarritasuna.'],
-  ['🛠️ Incidencias', 'https://igorhermoso1.github.io/IGORHARDWARE/#incidences', 'Matxura bat urratsez urrats konpontzen ikasi (erabaki-zuhaitza).'],
-  ['🌐 IGORREDES', 'https://igorhermoso1.github.io/IGORREDES/', 'Sare-simulagailua: gailuak, kableak, IPak, VLANak, ping eta solairu-planoa.'],
+  ['🌐 Sare-simulagailua', 'Gailuak, kableak, IPak, VLANak eta WiFia; ping-arekin probatu. Diagrama logikoa eta fisikoa (gelak), PNG eta JSON.',
+    async (el, o) => (await import('./tresnak/sarea.js')).sarea(el, o)],
+  ['🖥️ PC muntaia', 'Bezero baten beharretarako PCa muntatu: bateragarritasuna, aurrekontua eta ebaluazioa, prezio eta denda-estekekin.',
+    async (el, o) => (await import('./tresnak/pc.js')).pc(el, o)],
+  ['🛠️ Matxura praktika', 'Diagnostikoa urratsez urrats: 16 kasu, erabaki bakoitzaren azalpenarekin.',
+    async el => (await import('./tresnak/praktika.js')).praktika(el)],
 ];
-function tresnak(i = 0) {
+// Catalogue PC-build matxurak → client preloaded in the builder.
+const PC_BEZEROAK = { 'KAT-031': 'cli-ofi-1', 'KAT-032': 'cli-stud-1', 'KAT-033': 'cli-edu-1', 'KAT-034': 'cli-cafe-1', 'KAT-035': 'cli-abuelo-1', 'KAT-036': 'cli-dev-1' };
+const gomendatua = (m, i) => i === 0 ? !!m.igorredes_eszenatokia || ['sareak', 'diagrama-logikoa'].includes(m.kategoria) : !!PC_BEZEROAK[m.id];
+
+async function tresnak(i = null) {
   ++bista; fitxaAktiboa('🧰 Tresnak');
-  const [izena, url, desk] = TRESNAK[i];
-  app.innerHTML = `<h1>🧰 Tresnak</h1>
-    <div class="tresna-barra">${TRESNAK.map(([t], j) => `<button data-t="${j}" ${j === i ? 'aria-current="page" class="nagusia"' : ''}>${t}</button>`).join('')}
-      <a href="${url}" target="_blank" rel="noopener">↗ Fitxa berrian ireki</a></div>
-    <p class="laguntza">${desk} Emaitza entregatzeko: atera pantaila-argazkia (Win+Shift+S) edo esportatu, eta igo zuen matxuraren entregan.</p>
-    <iframe class="tresna" src="${url}" title="${izena}"></iframe>`;
-  app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => tresnak(+b.dataset.t));
+  if (i == null) {
+    app.innerHTML = `<h1>🧰 Tresnak</h1>
+      <p class="laguntza">Entrenatzeko, libre. Matxura bati lotutako lana egiteko, ireki tresna matxuraren barrutik: horrela emaitza entregari atxiki diezaiokezu.</p>
+      <div class="sareta">${TRESNAK.map(([t, d], j) => `<button class="txartela tresna-txartela" data-t="${j}"><strong>${t}</strong><small>${d}</small></button>`).join('')}</div>`;
+    app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => tresnak(+b.dataset.t));
+    return;
+  }
+  app.innerHTML = `<button class="atzera">← Tresnak</button><h1>${TRESNAK[i][0]}</h1><div id="tresna"></div>`;
+  app.querySelector('.atzera').onclick = () => tresnak();
+  await TRESNAK[i][2]($('#tresna'), {});
+}
+
+// A tool opened from a group's matxura: work is kept per assignment, and «📎 Atxiki entregara» uploads it to the delivery.
+async function tresnaMatxuran(e, i) {
+  ++bista;
+  const m = e.matxurak, karpeta = `${e.taldea}/${e.id}`;
+  app.innerHTML = `<button class="atzera">← ${esc(m.id)} matxurara itzuli</button>
+    <h1>${TRESNAK[i][0]} <small>· ${esc(m.izenburua)}</small></h1>
+    <p class="laguntza">Lana automatikoki gordetzen da nabigatzaile honetan. Bukatzean, sakatu <b>«📎 Atxiki entregara»</b>: fitxategiak zuen entregan agertuko dira.</p>
+    <div id="tresna"></div>`;
+  app.querySelector('.atzera').onclick = () => esleipena(e.id);
+  const el = $('#tresna');
+  await TRESNAK[i][2](el, { gakoa: e.id, eszenatokia: m.igorredes_eszenatokia, bezeroa: PC_BEZEROAK[m.id],
+    atxiki: fitx => lanean(el, async () => {
+      for (const [izena, blob] of fitx) ok(await BUCKET.upload(`${karpeta}/${Date.now()}-${izena}`, blob));
+      if (e.egoera === 'esleitua') ok(await sb.from('esleipenak').update({ egoera: 'lanean' }).eq('id', e.id));
+      mezua(`📎 Entregari atxikita: ${fitx.map(([iz]) => iz).join(', ')}`, true);
+      await esleipena(e.id);
+      nabarmendu('.fitxategiak');
+    }) });
 }
 
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') saioa(); });
