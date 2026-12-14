@@ -10,7 +10,7 @@
 body { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink); background: var(--bg); min-height: 100vh; }
 
 /* ---------- Header & nav ---------- */
-header { position: sticky; top: 0; z-index: 8; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem;
+header { position: sticky; top: 0; z-index: 999; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem;
   padding: .6rem 1.25rem; background: linear-gradient(100deg, var(--navy-2), var(--navy) 60%, #0A47B0); color: #fff;
   box-shadow: 0 4px 0 var(--red), 0 8px 24px #00225e40; }
 .logo { height: 40px; padding: 4px 8px; background: #fff; border-radius: 10px; }
