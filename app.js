@@ -8,6 +8,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const data = d => d ? new Date(d).toLocaleString('eu') : '—';
 const BUCKET = sb.storage.from('entregak');
 let ni = null; // my profile: { id, rola, izena }
+let bista = 0; // bumps on every view load, so a slow older view can't overwrite a newer one
 
 const EGOERA = { berria: 'Berria', esleitua: 'Esleitua', lanean: 'Lanean', entregatua: 'Entregatua', ebaluatua: 'Ebaluatua', konponduta: 'Konponduta' };
 const KATEGORIA = { hardware: 'Hardwarea', 'so-instalazioa': 'SE instalazioa', 'active-directory': 'Active Directory',
@@ -61,7 +62,9 @@ function saioa() {
 
 // ---------- Taldea ----------
 async function taldearenak() {
+  const n = ++bista;
   const zer = ok(await sb.from('esleipenak').select('*, matxurak(*)').order('esleipen_data', { ascending: false }));
+  if (n !== bista) return;
   app.innerHTML = `<h1>Gure matxurak</h1>` + (zer.length ? `<div class="sareta">${zer.map(e => `
     <button class="txartela matxura" data-id="${e.id}">
       <span>${egoera(e.egoera)} ${e.nota != null ? `<b class="nota">${e.nota}</b>` : ''}</span>
@@ -73,12 +76,14 @@ async function taldearenak() {
 
 // Shared by group (edit) and teacher (grade).
 async function esleipena(id) {
+  const n = ++bista;
   const e = ok(await sb.from('esleipenak').select('*, matxurak(*), profilak(izena)').eq('id', id).single());
   const m = e.matxurak, ira = ni.rola === 'irakaslea', itxita = e.egoera === 'ebaluatua' || ira;
   const karpeta = `${e.taldea}/${e.id}`;
   const fitx = ok(await BUCKET.list(karpeta));
   const estekak = fitx.length ? ok(await BUCKET.createSignedUrls(fitx.map(f => `${karpeta}/${f.name}`), 3600)) : [];
   const ebazpena = ira ? (await sb.from('ebazpenak').select('ebazpen_eredua').eq('matxura_id', m.id).maybeSingle()).data : null;
+  if (n !== bista) return;
 
   app.innerHTML = `
     <button class="atzera">← Atzera</button>
@@ -87,9 +92,9 @@ async function esleipena(id) {
       <h1>${esc(m.izenburua)}</h1>
       ${ira ? `<p><b>Taldea:</b> ${esc(e.profilak.izena)} · <b>Entregatua:</b> ${data(e.entrega_data)}</p>` : ''}
       <blockquote><b>${esc(m.bezeroa ?? 'Bezeroa')}:</b> ${esc(m.deskribapena)}</blockquote>
-      ${m.entregagarriak.length ? `<h2>Zer entregatu</h2><ul>${m.entregagarriak.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${m.entregagarriak.length ? `<h2>Zer entregatu</h2><ul>${m.entregagarriak.map(x => `<li>${estekatu(x)}</li>`).join('')}</ul>` : ''}
       ${m.vm_behar_da ? `<p class="oharra">Makina birtuala behar da: esportatu <code>.ova</code> gisa, igo zuen Drive edo OneDrive-ra, partekatu irakaslearekin eta itsatsi esteka behean.</p>` : ''}
-      ${m.igorredes_eszenatokia ? `<p><a href="https://igorhermoso1.github.io/IGORREDES/" target="_blank" rel="noopener">IGORREDES ireki</a> · eszenatokia: <code>${esc(m.igorredes_eszenatokia)}</code></p>` : ''}
+      ${m.igorredes_eszenatokia ? `<p><a href="https://igorhermoso1.github.io/IGORREDES/?eszenatokia=${encodeURIComponent(m.igorredes_eszenatokia)}" target="_blank" rel="noopener">IGORREDES ireki</a> (esportatu topologia ⬇️ eta igo hemen) · eszenatokia: <code>${esc(m.igorredes_eszenatokia)}</code></p>` : ''}
       ${ebazpena ? `<details class="oharra"><summary>Ebazpen eredua (irakasleentzat)</summary><pre>${esc(ebazpena.ebazpen_eredua)}</pre></details>` : ''}
     </article>
     <form id="f" class="txartela">
@@ -131,13 +136,17 @@ async function esleipena(id) {
     entregak();
   };
 }
+// URLs inside catalogue text (e.g. PC Builder) become links; escaped first, so no markup can sneak in.
+const estekatu = t => esc(t).replace(/https?:\/\/[^\s)<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 // Only http(s) links become clickable, so a pasted "javascript:" can't run.
 const linkify = t => `<ul>${t.split('\n').map(l => l.trim()).filter(l => /^https?:\/\//.test(l))
   .map(l => `<li><a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a></li>`).join('')}</ul>`;
 
 // ---------- Bezeroa ----------
 async function bezeroa() {
+  const n = ++bista;
   const nireak = ok(await sb.from('matxurak').select('id, izenburua, egoera, sortze_data').eq('sortzailea', ni.id).order('sortze_data', { ascending: false }));
+  if (n !== bista) return;
   app.innerHTML = `<h1>Matxura bidali</h1>
     <form id="f" class="txartela">
       <label>Zure izena <input name="bezeroa" required maxlength="80"></label>
@@ -160,8 +169,10 @@ async function bezeroa() {
 
 // ---------- Irakaslea ----------
 async function entregak() {
+  const n = ++bista;
   const zer = ok(await sb.from('esleipenak').select('id, egoera, nota, entrega_data, matxurak(id, izenburua), profilak(izena)')
     .order('entrega_data', { ascending: false, nullsFirst: false }));
+  if (n !== bista) return;
   app.innerHTML = `<h1>Entregak</h1>
     <table><tr><th>Taldea</th><th>Matxura</th><th>Egoera</th><th>Entregatua</th><th>Nota</th></tr>
     ${zer.map(e => `<tr data-id="${e.id}" class="klik"><td>${esc(e.profilak.izena)}</td><td>${esc(e.matxurak.id)} · ${esc(e.matxurak.izenburua)}</td>
@@ -170,10 +181,12 @@ async function entregak() {
 }
 
 async function matxurak() {
+  const n = ++bista;
   const [zer, taldeak] = await Promise.all([
     sb.from('matxurak').select('*, esleipenak(profilak(izena))').order('sortze_data', { ascending: false }).then(ok),
     sb.from('profilak').select('id, izena').eq('rola', 'taldea').order('izena').then(ok),
   ]);
+  if (n !== bista) return;
   const aukerak = taldeak.map(t => `<option value="${t.id}">${esc(t.izena)}</option>`).join('');
   app.innerHTML = `<h1>Matxurak</h1>
     <details class="txartela"><summary>+ Matxura berria</summary>
