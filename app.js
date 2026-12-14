@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, DOMEINUA } from './config.js';
-import { esc } from './tresnak/util.js';
+import { esc, deskargatu } from './tresnak/util.js';
 import { laguntzailea } from './tresnak/laguntzailea.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -26,6 +26,22 @@ const goiburua = (izenburua, azalpena = '', ekintzak = '') => `<header class="or
 // Row of number tiles: [[zenbakia, etiketa, klasea]]
 const zenbakiak = z => `<div class="zenbakiak">${z.map(([n, l, k = '']) => `<div class="zenbakia ${k}"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
 const hutsik = html => `<div class="hutsik"><span class="kuboa biraka" aria-hidden="true"></span><div>${html}</div></div>`;
+// «Bezeroa presaka»: deadline counted in hours from the assignment; delivering in time earns the matxura's bonus.
+const muga = e => e.matxurak?.epea_orduak ? new Date(new Date(e.esleipen_data).getTime() + e.matxurak.epea_orduak * 3600e3) : null;
+const garaiz = e => !!muga(e) && !!e.entrega_data && new Date(e.entrega_data) <= muga(e);
+function epea(e) {
+  const m = muga(e);
+  if (!m) return '';
+  if (e.entrega_data) return garaiz(e) ? `<span class="epea ondo">⏱️ Garaiz entregatua · bonusa +${e.matxurak.bonusa}</span>` : '<span class="epea pasata">⌛ Berandu entregatua</span>';
+  const min = Math.round((m - Date.now()) / 60000);
+  return min <= 0 ? '<span class="epea pasata">⌛ Epea pasata: bonusik ez</span>'
+    : `<span class="epea">⏱️ ${min >= 1440 ? `${Math.floor(min / 1440)} egun ` : ''}${Math.floor(min % 1440 / 60)} h ${min % 60} min · garaiz: +${e.matxurak.bonusa}</span>`;
+}
+// Timeline of one assignment: every step with its date (dates are set by the database trigger).
+const denbora = e => `<ol class="denbora">${[['esleitua', e.esleipen_data], ['lanean', e.lanean_data], ['entregatua', e.entrega_data], ['ebaluatua', e.ebaluazio_data]]
+  .map(([s, d], i) => `<li class="${d ? 'eginda' : ''}${s === e.egoera ? ' orain' : ''}"><b>${i + 1}. ${EGOERA[s]}</b><small>${data(d)}</small></li>`).join('')}</ol>`;
+const sailkapenTaula = r => `<h2>🏆 Sailkapena</h2><table class="sailkapena"><tr><th>#</th><th>Taldea</th><th>Konponduta</th><th>Batez besteko nota</th></tr>
+  ${r.map((x, i) => `<tr${x.taldea === ni.izena ? ' class="gu"' : ''}><td>${['🥇', '🥈', '🥉'][i] ?? i + 1}</td><td>${esc(x.taldea)}</td><td>${x.konponduta}</td><td>${x.batez_bestekoa ?? '—'}</td></tr>`).join('')}</table>`;
 
 function mezua(testua, ona = false) {
   const m = $('#mezua');
@@ -146,20 +162,45 @@ async function gida(i) {
 // ---------- Taldea ----------
 async function taldearenak() {
   const n = ++bista; fitxaAktiboa('Gure matxurak');
-  const zer = ok(await sb.from('esleipenak').select('*, matxurak(*)').order('esleipen_data', { ascending: false }).order('id'));
+  const [zer, sailk, kideak] = await Promise.all([
+    sb.from('esleipenak').select('*, matxurak(*)').order('esleipen_data', { ascending: false }).order('id').then(ok),
+    sb.rpc('sailkapena').then(ok), // empty unless the teacher turned the ranking on
+    sb.from('kideak').select('*').order('id').then(ok)]);
   if (n !== bista) return;
   const kont = k => zer.filter(e => k.includes(e.egoera)).length;
   app.innerHTML = goiburua(`Kaixo, ${esc(ni.izena)} 👋`, 'Zuen matxurak. Txartel bakoitzak dio zer egin hurrengo.') +
     (zer.length ? zenbakiak([[kont(['esleitua']), 'Hasteko', 'gorria'], [kont(['lanean']), 'Lanean', 'horia'], [kont(['entregatua']), 'Zuzentzeko zain'], [kont(['ebaluatua']), 'Ebaluatuta', 'berdea']]) +
-    `<div class="sareta">${zer.map(e => `
+    `<div class="sareta">${zer.map(e => !e.matxurak ? `
+    <div class="txartela matxura blokeatua"><span class="matxura-goia"><span class="ikonoa">🔒</span>${egoera(e.egoera)}</span>
+      <strong>Blokeatuta</strong><small>🔗 Escape room: konpondu aurreko matxura (5 edo gehiagorekin) hau desblokeatzeko.</small></div>` : `
     <button class="txartela matxura e-${e.egoera}" data-id="${e.id}">
       <span class="matxura-goia"><span class="ikonoa">${IKONOA[e.matxurak.kategoria] ?? '🛠️'}</span>${egoera(e.egoera)}${e.nota != null ? `<b class="nota">${e.nota}</b>` : ''}</span>
       <strong>${esc(e.matxurak.izenburua)}</strong>
       <small>${esc(KATEGORIA[e.matxurak.kategoria] ?? '')} · ${esc(e.matxurak.bezeroa ?? '')} · <span class="zailtasuna" title="Zailtasuna">${'●'.repeat(e.matxurak.zailtasuna ?? 0)}</span></small>
-      <small class="hurrengoa">${HURRENGOA[e.egoera] ?? ''}</small>
+      ${epea(e)}<small class="hurrengoa">${HURRENGOA[e.egoera] ?? ''}</small>
     </button>`).join('')}</div>`
     : hutsik(`Oraindik ez duzue matxurarik. Irakasleak esleitzen dizkizuenean hemen agertuko dira.<br>
-       Bitartean, probatu <button data-tresnak>🧰 Tresnak</button> fitxako simulagailuak.`));
+       Bitartean, probatu <button data-tresnak>🧰 Tresnak</button> fitxako simulagailuak.`)) +
+    (sailk.length ? sailkapenTaula(sailk) : '') + `
+    <h2>👥 Taldekideak</h2>
+    <div class="sareta kideak">${kideak.map(k => `<div class="txartela kidea"><strong>${esc(k.izena)}</strong><small>${esc(k.deskribapena)}</small>
+      <button data-kide-kendu="${k.id}" class="arriskua">Kendu</button></div>`).join('')}
+      <form id="kidea" class="txartela"><label>Izena <input name="izena" required maxlength="60"></label>
+        <label>Deskribapena <textarea name="deskribapena" rows="2" maxlength="500" placeholder="Zeregina taldean, indarguneak…"></textarea></label>
+        <button class="nagusia">➕ Gehitu kidea</button></form></div>`;
+  $('#kidea').onsubmit = ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    lanean(f, async () => {
+      ok(await sb.from('kideak').insert({ izena: f.izena.value.trim(), deskribapena: f.deskribapena.value.trim() }));
+      mezua(`👥 ${f.izena.value.trim()} gehituta`, true);
+      await taldearenak();
+    });
+  };
+  app.querySelectorAll('[data-kide-kendu]').forEach(b => b.onclick = () => {
+    const k = kideak.find(x => String(x.id) === b.dataset.kideKendu);
+    if (confirm(`${k.izena} taldetik kendu?`)) lanean(b.parentElement, async () => { ok(await sb.from('kideak').delete().eq('id', k.id)); await taldearenak(); });
+  });
   app.querySelectorAll('[data-id]').forEach(b => b.onclick = () => esleipena(b.dataset.id));
   app.querySelector('[data-tresnak]')?.addEventListener('click', () => tresnak());
 }
@@ -169,26 +210,27 @@ async function esleipena(id) {
   const n = ++bista;
   const e = ok(await sb.from('esleipenak').select('*, matxurak(*), profilak(izena)').eq('id', id).single());
   const m = e.matxurak, ira = ni.rola === 'irakaslea', itxita = e.egoera === 'ebaluatua' || ira;
+  if (!m) { mezua('🔒 Matxura hau blokeatuta dago: konpondu aurrekoa lehenik.'); return taldearenak(); }
   const karpeta = `${e.taldea}/${e.id}`;
   const fitx = ok(await BUCKET.list(karpeta));
   const estekak = fitx.length ? ok(await BUCKET.createSignedUrls(fitx.map(f => `${karpeta}/${f.name}`), 3600)) : [];
   const ebazpena = ira ? (await sb.from('ebazpenak').select('ebazpen_eredua').eq('matxura_id', m.id).maybeSingle()).data : null;
+  const kideak = ira ? ok(await sb.from('kideak').select('izena').eq('taldea', e.taldea).order('id')) : [];
   if (n !== bista) return;
 
   app.innerHTML = `
     <button class="atzera">← Atzera</button>
-    ${ira ? '' : `<p class="urratsak">${['esleitua', 'lanean', 'entregatua', 'ebaluatua'].map((s, i) =>
-      `<span class="${s === e.egoera ? 'orain' : ''}">${i + 1}. ${EGOERA[s]}</span>`).join(' → ')}</p>`}
+    ${denbora(e)}${epea(e)}
     <div class="xehetasuna"><div>
     <article class="txartela matxura-xehe">
       <p class="matxura-goia"><span class="ikonoa">${IKONOA[m.kategoria] ?? '🛠️'}</span>${egoera(e.egoera)} <small>${esc(m.id)} · ${esc(KATEGORIA[m.kategoria] ?? '')} · ${'●'.repeat(m.zailtasuna ?? 0)}</small></p>
       <h1>${esc(m.izenburua)}</h1>
-      ${ira ? `<p><b>Taldea:</b> ${esc(e.profilak.izena)} · <b>Entregatua:</b> ${data(e.entrega_data)}</p>` : ''}
+      ${ira ? `<p><b>Taldea:</b> ${esc(e.profilak.izena)}${kideak.length ? ` (${kideak.map(k => esc(k.izena)).join(', ')})` : ''} · <b>Entregatua:</b> ${data(e.entrega_data)}</p>` : ''}
       <blockquote><b>${esc(m.bezeroa ?? 'Bezeroa')}:</b> ${esc(m.deskribapena)}</blockquote>
       ${m.entregagarriak.length ? `<h2>Zer entregatu</h2><ul>${m.entregagarriak.map(x => `<li>${estekatu(x)}</li>`).join('')}</ul>` : ''}
       ${m.vm_behar_da ? `<p class="oharra">Makina birtuala behar da: esportatu <code>.ova</code> gisa, igo zuen Drive edo OneDrive-ra, partekatu irakaslearekin eta itsatsi esteka behean.</p>` : ''}
       ${itxita ? '' : `<div class="tresna-botoiak"><b>🧰 Tresnak:</b>
-        ${TRESNAK.slice(0, 2).map(([t], i) => `<button data-tresna="${i}" class="${gomendatua(m, i) ? 'nagusia' : ''}">${t}${i === 0 && m.igorredes_eszenatokia ? ` · ${esc(m.igorredes_eszenatokia)}` : ''}${i === 1 && PC_BEZEROAK[m.id] ? ' · bezeroa kargatuta' : ''}</button>`).join('')}
+        ${TRESNAK.slice(0, 2).map(([t], i) => `<button data-tresna="${i}" class="${gomendatua(m, i) ? 'nagusia' : ''}">${t}${i === 0 && m.igorredes_eszenatokia ? ` · ${esc(m.igorredes_eszenatokia)}` : ''}${i === 1 && pcBezeroa(m) ? ' · bezeroa kargatuta' : ''}</button>`).join('')}
         <small>Emaitza «📎 Atxiki entregara» botoiarekin gehitzen da hemengo fitxategietara.</small></div>`}
       ${ebazpena ? `<details class="oharra"><summary>Ebazpen eredua (irakasleentzat)</summary><pre>${esc(ebazpena.ebazpen_eredua)}</pre></details>` : ''}
     </article></div><div>
@@ -211,6 +253,7 @@ async function esleipena(id) {
     ${ira ? `<form id="eb" class="txartela">
       <label>Nota (0-10) <input name="nota" type="number" min="0" max="10" step="0.25" value="${e.nota ?? ''}" required></label>
       <label>Iruzkina <textarea name="iruzkina" rows="3">${esc(e.iruzkina)}</textarea></label>
+      ${garaiz(e) ? `<label class="aukera"><input type="checkbox" name="bonusa" ${e.egoera === 'ebaluatua' ? '' : 'checked'}> ⏱️ Garaiz entregatua: gehitu bonusa (+${m.bonusa}, gehienez 10)</label>` : ''}
       <button class="nagusia">✅ Ebaluatu</button></form>` : ''}</div></div>`;
 
   app.querySelector('.atzera').onclick = () => ira ? entregak() : taldearenak();
@@ -244,8 +287,10 @@ async function esleipena(id) {
   if (ira) $('#eb').onsubmit = ev => {
     ev.preventDefault();
     lanean(ev.target, async () => {
-      ok(await sb.from('esleipenak').update({ nota: ev.target.nota.value, iruzkina: ev.target.iruzkina.value, egoera: 'ebaluatua' }).eq('id', e.id));
-      mezua(`✅ ${e.profilak.izena} · ${m.id}: ${ev.target.nota.value} nota gordeta`, true);
+      // The bonus box starts unticked on a re-grade, so a bonus already inside the grade is not added twice.
+      const nota = Math.min(10, +ev.target.nota.value + (ev.target.bonusa?.checked ? +m.bonusa : 0));
+      ok(await sb.from('esleipenak').update({ nota, iruzkina: ev.target.iruzkina.value, egoera: 'ebaluatua' }).eq('id', e.id));
+      mezua(`✅ ${e.profilak.izena} · ${m.id}: ${nota} nota gordeta${ev.target.bonusa?.checked ? ' (bonusa barne)' : ''}`, true);
       await entregak(e.id);
     });
   };
@@ -290,30 +335,52 @@ async function bezeroa(argi) {
 // ---------- Irakaslea ----------
 async function entregak(argi) {
   const n = ++bista; fitxaAktiboa('Entregak');
-  const zer = ok(await sb.from('esleipenak').select('id, egoera, nota, entrega_data, matxurak(id, izenburua), profilak(izena)')
-    .order('entrega_data', { ascending: false, nullsFirst: false }).order('id'));
+  const [zer, sailk, ezarp] = await Promise.all([
+    sb.from('esleipenak').select('id, egoera, nota, iruzkina, esleipen_data, lanean_data, entrega_data, ebaluazio_data, matxurak(id, izenburua, epea_orduak, bonusa), profilak(izena)')
+      .order('entrega_data', { ascending: false, nullsFirst: false }).order('id').then(ok),
+    sb.rpc('sailkapena').then(ok),
+    sb.from('ezarpenak').select('balioa').eq('gakoa', 'sailkapena').maybeSingle().then(ok)]);
   if (n !== bista) return;
   const zuzentzeko = zer.filter(e => e.egoera === 'entregatua').length;
   const notak = zer.filter(e => e.nota != null).map(e => +e.nota);
-  app.innerHTML = goiburua('Entregak', zuzentzeko ? `📥 <b>${zuzentzeko}</b> entrega zuzentzeko. Sakatu lerro bat irekitzeko.` : 'Ez dago zuzentzeko entregarik. Sakatu lerro bat irekitzeko.') + (zer.length ?
+  app.innerHTML = goiburua('Entregak', zuzentzeko ? `📥 <b>${zuzentzeko}</b> entrega zuzentzeko. Sakatu lerro bat irekitzeko.` : 'Ez dago zuzentzeko entregarik. Sakatu lerro bat irekitzeko.',
+    `<div class="goiburu-ekintzak"><button data-csv ${zer.length ? '' : 'disabled'}>⬇️ Notak (CSV / Excel)</button>
+      <label class="aukera"><input type="checkbox" data-sailk ${ezarp?.balioa === true ? 'checked' : ''}> 🏆 Sailkapena taldeei erakutsi</label></div>`) + (zer.length ?
     zenbakiak([[zuzentzeko, 'Zuzentzeko', 'gorria'], [zer.filter(e => ['esleitua', 'lanean'].includes(e.egoera)).length, 'Esleituta edo lanean', 'horia'],
       [notak.length, 'Ebaluatuta', 'berdea'], [notak.length ? (notak.reduce((a, b) => a + b, 0) / notak.length).toFixed(1) : '—', 'Batez besteko nota']]) + `
     <table><tr><th>Taldea</th><th>Matxura</th><th>Egoera</th><th>Entregatua</th><th>Nota</th></tr>
     ${zer.map(e => `<tr data-id="${e.id}" class="klik"><td>${esc(e.profilak.izena)}</td><td>${esc(e.matxurak.id)} · ${esc(e.matxurak.izenburua)}</td>
-      <td>${egoera(e.egoera)}</td><td>${data(e.entrega_data)}</td><td>${e.nota ?? ''}</td></tr>`).join('')}</table>`
+      <td>${egoera(e.egoera)}</td><td>${data(e.entrega_data)}${garaiz(e) ? ' ⏱️' : ''}</td><td>${e.nota ?? ''}</td></tr>`).join('')}</table>` + sailkapenTaula(sailk)
     : hutsik(`Oraindik ez dago esleipenik. Joan <button data-joan="Matxurak">Matxurak</button> fitxara eta esleitu matxura bat talde bati.`));
   app.querySelectorAll('[data-id]').forEach(r => r.onclick = () => esleipena(r.dataset.id));
   app.querySelector('[data-joan]')?.addEventListener('click', () => matxurak());
+  app.querySelector('[data-csv]').onclick = () => deskargatu(notakCsv(zer), `notak-${new Date().toISOString().slice(0, 10)}.csv`);
+  app.querySelector('[data-sailk]').onchange = ev => lanean(ev.target.parentElement, async () => {
+    ok(await sb.from('ezarpenak').upsert({ gakoa: 'sailkapena', balioa: ev.target.checked }));
+    mezua(ev.target.checked ? '🏆 Taldeek sailkapena ikusten dute orain' : '🏆 Sailkapena ezkutatuta taldeentzat', true);
+  });
   nabarmendu(argi && `tr[data-id="${argi}"]`);
+}
+// CSV for Excel in Spanish/Basque locale: «;» separator, decimal comma, BOM so accents survive.
+function notakCsv(zer) {
+  // A cell starting with = + - @ would run as a formula in Excel: prefix it with '.
+  const g = v => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`, d = v => v ? new Date(v).toLocaleString('eu') : '';
+  const lerroak = [['Taldea', 'Kodea', 'Matxura', 'Egoera', 'Esleitua', 'Lanean', 'Entregatua', 'Ebaluatua', 'Garaiz', 'Nota', 'Iruzkina'],
+    ...zer.map(e => [e.profilak?.izena, e.matxurak?.id, e.matxurak?.izenburua, EGOERA[e.egoera], d(e.esleipen_data), d(e.lanean_data), d(e.entrega_data),
+      d(e.ebaluazio_data), muga(e) ? (garaiz(e) ? 'bai' : 'ez') : '', e.nota == null ? '' : String(+e.nota).replace('.', ','), e.iruzkina])];
+  return new Blob(['\ufeff' + lerroak.map(l => l.map(g).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
 }
 
 async function matxurak(argi, ireki) {
   const n = ++bista; fitxaAktiboa('Matxurak');
-  const [zer, taldeak] = await Promise.all([
+  const [zer, taldeak, pcb, { PC_CLIENTS }] = await Promise.all([
     // id as tiebreak: catalogue rows share one sortze_data, and a tie lets Postgres reshuffle rows after every update.
     sb.from('matxurak').select('*, esleipenak(id, egoera, taldea, profilak(izena))').order('sortze_data', { ascending: false }).order('id').then(ok),
     sb.from('profilak').select('id, izena').eq('rola', 'taldea').order('izena').then(ok),
+    sb.from('pc_bezeroak').select('*').order('izena').then(ok),
+    import('./tresnak/pc-datuak.js'),
   ]);
+  const leihoa = m => matxuraLeihoa(m, taldeak, zer, [...PC_CLIENTS.map(c => [c.id, `${c.avatar} ${c.name} · ${c.budget} €`]), ...pcb.map(c => [c.id, `${c.avatarra} ${c.izena} · ${c.aurrekontua} € (zurea)`])]);
   if (n !== bista) return;
   // New customer tickets first: they are the ones waiting for the teacher.
   zer.sort((a, b) => (b.jatorria === 'bezeroa' && b.egoera === 'berria') - (a.jatorria === 'bezeroa' && a.egoera === 'berria'));
@@ -336,16 +403,49 @@ async function matxurak(argi, ireki) {
           <button class="nagusia">Sortu</button>
         </form></details>
       <label class="txartela">📥 Inportatu katalogoa (katalogoa.json) <input type="file" id="kat" accept=".json"></label>
+      <details class="txartela"><summary>🖥️ PC muntaiako bezeroak (${pcb.length} zureak)</summary>
+        ${pcb.length ? `<ul class="pc-bezeroak">${pcb.map(c => `<li>${esc(c.avatarra)} <b>${esc(c.izena)}</b> · ${c.aurrekontua} € · ${esc(c.testuingurua)}
+          <button data-pcb-kendu="${esc(c.id)}" class="arriskua">Ezabatu</button></li>`).join('')}</ul>` : '<p class="laguntza">Sortu bezero berriak: ikasleek PC muntaian ikusiko dituzte, eta matxura bati lotu diezaiekezu (matxuraren fitxan, «Aukerak»).</p>'}
+        <form id="pcb">
+          <label>Izena <input name="izena" required maxlength="60"></label>
+          <label>Avatarra (emoji) <input name="avatarra" maxlength="8" value="🧑"></label>
+          <label>Testuingurua <input name="testuingurua" maxlength="80" placeholder="Adib.: Okindegia, ikaslea, gamerra"></label>
+          <label>Aurrekontua (€) <input name="aurrekontua" type="number" min="100" max="20000" required></label>
+          <label>Gehienez (€, hutsik = +% 10) <input name="gehienez" type="number" min="100" max="22000"></label>
+          <label>Beharrak (bezeroaren hitzak) <textarea name="beharrak" rows="3" required maxlength="1000"></textarea></label>
+          <label>RAM gutxienez (GB, aukerakoa) <input name="min_ram" type="number" min="4" max="512"></label>
+          <label>Biltegia gutxienez (GB, aukerakoa) <input name="min_biltegia" type="number" min="64" max="100000"></label>
+          <label class="aukera"><input type="checkbox" name="gpu_behar"> GPU dedikatua behar du</label>
+          <label>Pista (ikasleek ikusten dute) <input name="pista" maxlength="500"></label>
+          <button class="nagusia">➕ Sortu bezeroa</button>
+        </form></details>
     </div>
     ${zer.length ? `<p class="laguntza">${zer.length} matxura. Sakatu lerro bat xehetasun guztiak ikusteko, talde bati edo gehiagori esleitzeko edo esleipena kentzeko.</p>
     <table><tr><th>Kodea</th><th>Matxura</th><th>Jatorria</th><th>Egoera</th><th>Taldeak</th><th></th></tr>
-    ${zer.map(m => `<tr data-m="${esc(m.id)}" class="klik"><td>${esc(m.id)}</td><td>${m.jatorria === 'bezeroa' && m.egoera === 'berria' ? '🆕 ' : ''}${esc(m.izenburua)}<br><small>${esc(KATEGORIA[m.kategoria] ?? 'kategoriarik gabe')}</small> ${tresnaTxipak(m)}</td>
+    ${zer.map(m => `<tr data-m="${esc(m.id)}" class="klik"><td>${esc(m.id)}</td><td>${m.jatorria === 'bezeroa' && m.egoera === 'berria' ? '🆕 ' : ''}${esc(m.izenburua)}<br><small>${esc(KATEGORIA[m.kategoria] ?? 'kategoriarik gabe')}</small> ${tresnaTxipak(m)}${m.epea_orduak ? ` <span class="tresna-txipa">⏱️ ${m.epea_orduak} h</span>` : ''}${m.aurrekoa ? ` <span class="tresna-txipa">🔗 ${esc(m.aurrekoa)}</span>` : ''}</td>
       <td>${esc(m.jatorria)}</td><td>${egoera(m.egoera)}</td><td>${m.esleipenak.map(e => esc(e.profilak?.izena)).join(', ') || '—'}</td>
       <td><button>Ireki / esleitu</button></td></tr>`).join('')}</table>`
     : hutsik('Ez dago matxurarik. Hasteko, sakatu goiko «📥 Inportatu katalogoa» eta aukeratu <code>katalogoa.json</code>, edo sortu bat «➕ Matxura berria»-rekin.')}`;
   nabarmendu(argi && `tr[data-m="${argi}"]`);
-  app.querySelectorAll('tr[data-m]').forEach(r => r.onclick = () => matxuraLeihoa(zer.find(m => m.id === r.dataset.m), taldeak));
-  if (ireki) matxuraLeihoa(zer.find(m => m.id === argi), taldeak);
+  app.querySelectorAll('tr[data-m]').forEach(r => r.onclick = () => leihoa(zer.find(m => m.id === r.dataset.m)));
+  if (ireki) leihoa(zer.find(m => m.id === argi));
+  const zbk = v => v === '' ? null : +v;
+  $('#pcb').onsubmit = ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    lanean(f, async () => {
+      ok(await sb.from('pc_bezeroak').insert({ izena: f.izena.value.trim(), avatarra: f.avatarra.value.trim() || '🧑', testuingurua: f.testuingurua.value.trim(),
+        aurrekontua: +f.aurrekontua.value, gehienez: zbk(f.gehienez.value), beharrak: f.beharrak.value.trim(), min_ram: zbk(f.min_ram.value),
+        min_biltegia: zbk(f.min_biltegia.value), gpu_behar: f.gpu_behar.checked, pista: f.pista.value.trim() }));
+      mezua(`🖥️ ${f.izena.value.trim()} bezeroa sortuta: PC muntaian agertzen da`, true);
+      await matxurak();
+    });
+  };
+  app.querySelectorAll('[data-pcb-kendu]').forEach(b => b.onclick = () => {
+    if (confirm('Bezero hau ezabatu? Lotuta dituen matxurek bezerorik gabe geratuko dira.')) lanean(b.parentElement, async () => {
+      ok(await sb.from('pc_bezeroak').delete().eq('id', b.dataset.pcbKendu)); await matxurak();
+    });
+  });
 
   $('#f').onsubmit = ev => {
     ev.preventDefault();
@@ -371,7 +471,10 @@ async function matxurak(argi, ireki) {
     const errenkadak = kat.map(k => ({
       id: k.matxura_id, jatorria: 'katalogoa', izenburua: k.izenburua, bezeroa: k.bezeroa, deskribapena: k.deskribapena,
       kategoria: k.kategoria, zailtasuna: k.zailtasuna, entregagarriak: k.entregagarriak ?? [], vm_behar_da: !!k.vm_behar_da,
-      igorredes_eszenatokia: k.igorredes_eszenatokia ?? null }));
+      igorredes_eszenatokia: k.igorredes_eszenatokia ?? null,
+      // Absent in the JSON → keep what the teacher set in the app (upsert would otherwise write NULL).
+      aurrekoa: 'aurrekoa' in k ? k.aurrekoa : lehen[k.matxura_id]?.aurrekoa ?? null,
+      pc_bezeroa: 'pc_bezeroa' in k ? k.pc_bezeroa : lehen[k.matxura_id]?.pc_bezeroa ?? null }));
     const berdina = (a, b) => Object.keys(a).every(f => JSON.stringify(a[f] ?? null) === JSON.stringify(b[f] ?? null));
     const berriak = errenkadak.filter(r => !lehen[r.id]), aldatuak = errenkadak.filter(r => lehen[r.id] && !berdina(r, lehen[r.id]));
     if (berriak.length + aldatuak.length) ok(await sb.from('matxurak').upsert([...berriak, ...aldatuak]));
@@ -390,7 +493,7 @@ const tresnakMatxuran = m => [0, 1].filter(i => gomendatua(m, i)
 const tresnaTxipak = m => tresnakMatxuran(m).map(i => `<span class="tresna-txipa">${TRESNAK[i][0]}</span>`).join(' ');
 
 // Full matxura card for the teacher: everything about it, plus assign to several groups or unassign.
-function matxuraLeihoa(m, taldeak) {
+function matxuraLeihoa(m, taldeak, zer, pcAukerak) {
   const d = $('#leihoa'), esleituak = new Set(m.esleipenak.map(e => e.taldea));
   const libreak = taldeak.filter(t => !esleituak.has(t.id));
   d.innerHTML = `<header><h2>${esc(m.id)} · ${esc(m.izenburua)}</h2><button data-x aria-label="Itxi">✕</button></header>
@@ -400,6 +503,15 @@ function matxuraLeihoa(m, taldeak) {
     ${m.entregagarriak?.length ? `<h3>Zer entregatu</h3><ul>${m.entregagarriak.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     <h3>Tresnak</h3><p>${tresnaTxipak(m) || '—'}${m.igorredes_eszenatokia ? ` · eszenatokia: <b>${esc(m.igorredes_eszenatokia)}</b>` : ''}${m.vm_behar_da ? ' · 💻 Makina birtuala behar da' : ''}</p>
     <details id="ebazpena"><summary>🔒 Ebazpen eredua (ikasleek ez dute ikusten)</summary><pre>Kargatzen…</pre></details>
+    <details ${m.epea_orduak || m.aurrekoa || m.pc_bezeroa ? 'open' : ''}><summary>⚙️ Aukerak: epea, escape room, PC bezeroa</summary>
+      <form id="aukerak" class="aukerak">
+        <label>⏱️ Epea orduetan, esleitzen denetik (hutsik = epe gabe) <input name="epea" type="number" min="1" max="2000" value="${m.epea_orduak ?? ''}"></label>
+        <label>Bonusa garaiz entregatzeagatik (notari gehitzen zaio) <input name="bonusa" type="number" min="0" max="5" step="0.25" value="${m.bonusa ?? 1}"></label>
+        <label>🔗 Escape room: aurreko matxura (hura 5+ konpondu arte blokeatuta) <select name="aurrekoa"><option value="">— bat ere ez</option>
+          ${zer.filter(x => x.id !== m.id).map(x => `<option value="${esc(x.id)}" ${x.id === m.aurrekoa ? 'selected' : ''}>${esc(x.id)} · ${esc(x.izenburua)}</option>`).join('')}</select></label>
+        <label>🖥️ PC muntaian kargatzen den bezeroa <select name="pc"><option value="">— bat ere ez</option>
+          ${pcAukerak.map(([id, t]) => `<option value="${esc(id)}" ${id === pcBezeroa(m) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <button>💾 Gorde aukerak</button></form></details>
     <h3>Esleipenak</h3>
     ${m.esleipenak.length ? `<ul class="esleipenak">${m.esleipenak.map(e => `<li>${esc(e.profilak?.izena)} ${egoera(e.egoera)}
       <button data-kendu="${e.id}" class="arriskua">Esleipena kendu</button></li>`).join('')}</ul>` : '<p>Oraindik talde bati ere ez.</p>'}
@@ -425,6 +537,16 @@ function matxuraLeihoa(m, taldeak) {
       await matxurak(m.id, true);
     });
   });
+  d.querySelector('#aukerak').onsubmit = ev => {
+    ev.preventDefault();
+    const a = ev.target;
+    lanean(d, async () => {
+      ok(await sb.from('matxurak').update({ epea_orduak: a.epea.value ? +a.epea.value : null, bonusa: +a.bonusa.value || 0,
+        aurrekoa: a.aurrekoa.value || null, pc_bezeroa: a.pc.value || null }).eq('id', m.id));
+      mezua(`⚙️ ${m.id}: aukerak gordeta`, true);
+      await matxurak(m.id, true);
+    });
+  };
   const f = d.querySelector('#esleitu');
   if (f) f.onsubmit = ev => {
     ev.preventDefault();
@@ -445,13 +567,40 @@ const TRESNAK = [
   ['🌐 Sare-simulagailua', 'Gailuak, kableak, IPak, VLANak eta WiFia; ping-arekin probatu. Diagrama logikoa eta fisikoa (gelak), PNG eta JSON.',
     async (el, o) => (await import('./tresnak/sarea.js')).sarea(el, o)],
   ['🖥️ PC muntaia', 'Bezero baten beharretarako PCa muntatu: bateragarritasuna, aurrekontua eta ebaluazioa, prezio eta denda-estekekin.',
-    async (el, o) => (await import('./tresnak/pc.js')).pc(el, o)],
+    async (el, o) => { const [p, r] = await Promise.all([import('./tresnak/pc.js'), sb.from('pc_bezeroak').select('*').then(ok)]);
+      p.pc(el, { ...o, bezeroak: r.map(p.bezeroBihurtu) }); }],
   ['🛠️ Matxura praktika', 'Diagnostikoa urratsez urrats: 16 kasu, erabaki bakoitzaren azalpenarekin.',
     async el => (await import('./tresnak/praktika.js')).praktika(el)],
 ];
 // Catalogue PC-build matxurak → client preloaded in the builder.
 const PC_BEZEROAK = { 'KAT-031': 'cli-ofi-1', 'KAT-032': 'cli-stud-1', 'KAT-033': 'cli-edu-1', 'KAT-034': 'cli-cafe-1', 'KAT-035': 'cli-abuelo-1', 'KAT-036': 'cli-dev-1' };
-const gomendatua = (m, i) => i === 0 ? !!m.igorredes_eszenatokia || ['sareak', 'diagrama-logikoa'].includes(m.kategoria) : !!PC_BEZEROAK[m.id];
+const pcBezeroa = m => m.pc_bezeroa ?? PC_BEZEROAK[m.id];
+const gomendatua = (m, i) => i === 0 ? !!m.igorredes_eszenatokia || ['sareak', 'diagrama-logikoa'].includes(m.kategoria) : !!pcBezeroa(m);
+
+// Tool work also lives in Supabase (table lanak), so a group continues on any PC; localStorage stays the fast local copy.
+async function lanaKargatu(gakoa) {
+  try {
+    const r = ok(await sb.from('lanak').select('datuak').eq('jabea', ni.id).eq('gakoa', gakoa).maybeSingle());
+    if (r) localStorage.setItem(gakoa, JSON.stringify(r.datuak));
+  } catch { /* offline or not migrated: keep the local copy */ }
+}
+let gordetzeko = {}, gordeTenpo = null;
+// Tools call this on every change (drags too): batch them into one upsert per key every 1.5 s.
+function lanaGorde(gakoa, json) {
+  gordetzeko[gakoa] = json;
+  gordeTenpo ??= setTimeout(async () => {
+    const z = gordetzeko; gordetzeko = {}; gordeTenpo = null;
+    for (const [g, j] of Object.entries(z)) {
+      try { ok(await sb.from('lanak').upsert({ jabea: ni.id, gakoa: g, datuak: JSON.parse(j), eguneratua: new Date().toISOString() })); } catch { /* message already shown */ }
+    }
+  }, 1500);
+}
+// Opens tool i with its saved work: the network and PC tools sync through lanak; the practice tool has nothing to save.
+async function tresnaKargatu(i, el, o) {
+  const aurrizkia = ['sarea', 'pc'][i];
+  if (aurrizkia) await lanaKargatu(`${aurrizkia}-${o.gakoa ?? 'librea'}`);
+  await TRESNAK[i][2](el, { ...o, aldatu: lanaGorde });
+}
 
 async function tresnak(i = null) {
   ++bista; fitxaAktiboa('🧰 Tresnak');
@@ -463,7 +612,7 @@ async function tresnak(i = null) {
   }
   app.innerHTML = `<button class="atzera">← Tresnak</button><h1>${TRESNAK[i][0]}</h1><div id="tresna"></div>`;
   app.querySelector('.atzera').onclick = () => tresnak();
-  await TRESNAK[i][2]($('#tresna'), { atzera: () => tresnak() });
+  await tresnaKargatu(i, $('#tresna'), { atzera: () => tresnak() });
 }
 
 // A tool opened from a group's matxura: work is kept per assignment, and «📎 Atxiki entregara» uploads it to the delivery.
@@ -472,11 +621,11 @@ async function tresnaMatxuran(e, i) {
   const m = e.matxurak, karpeta = `${e.taldea}/${e.id}`;
   app.innerHTML = `<button class="atzera">← ${esc(m.id)} matxurara itzuli</button>
     <h1>${TRESNAK[i][0]} <small>· ${esc(m.izenburua)}</small></h1>
-    <p class="laguntza">Lana automatikoki gordetzen da nabigatzaile honetan. Bukatzean, sakatu <b>«📎 Atxiki entregara»</b>: fitxategiak zuen entregan agertuko dira.</p>
+    <p class="laguntza">Lana automatikoki gordetzen da hodeian: edozein ordenagailutatik jarrai dezakezue. Bukatzean, sakatu <b>«📎 Atxiki entregara»</b>: fitxategiak zuen entregan agertuko dira.</p>
     <div id="tresna"></div>`;
   app.querySelector('.atzera').onclick = () => esleipena(e.id);
   const el = $('#tresna');
-  await TRESNAK[i][2](el, { gakoa: e.id, eszenatokia: m.igorredes_eszenatokia, bezeroa: PC_BEZEROAK[m.id], izenburua: `${m.id} · ${m.izenburua}`, atzera: () => esleipena(e.id),
+  await tresnaKargatu(i, el, { gakoa: String(e.id), eszenatokia: m.igorredes_eszenatokia, bezeroa: pcBezeroa(m), izenburua: `${m.id} · ${m.izenburua}`, atzera: () => esleipena(e.id),
     atxiki: fitx => lanean(el, async () => {
       for (const [izena, blob] of fitx) ok(await BUCKET.upload(`${karpeta}/${Date.now()}-${izena}`, blob));
       if (e.egoera === 'esleitua') ok(await sb.from('esleipenak').update({ egoera: 'lanean' }).eq('id', e.id));

@@ -105,8 +105,25 @@ export function ping(S, nondikId, noraId) {
   }
   if (a.k.vlan && b.k.vlan && a.k.vlan !== b.k.vlan) return huts(`VLAN desberdinak (${a.k.vlan} ≠ ${b.k.vlan}) eta ez dago VLAN arteko bideratzerik.`);
   const ms = 2 + p.length * 3;
-  return { ok: true, lerroak: [`📡 ${a.izena} (${a.k.ip}) → ${b.izena} (${b.k.ip}), bidea: ${p.map(id => g(id).izena).join(' → ')}`,
+  return { ok: true, bidea: p, lerroak: [`📡 ${a.izena} (${a.k.ip}) → ${b.izena} (${b.k.ip}), bidea: ${p.map(id => g(id).izena).join(' → ')}`,
     ...[0, 1, 2, 3].map(i => `✅ ${b.k.ip}-ren erantzuna: bytes=32 denbora=${ms + i}ms TTL=64`), '📊 4 bidalita, 4 jasota, %0 galera'] };
+}
+
+// Automatic check: ping every pair of IP devices. Report in Basque; ok only if every pair answers.
+export function egiaztapena(S) {
+  const ipdun = S.gailuak.filter(g => du(g, 'ip')), lerroak = [], txarto = [];
+  ipdun.filter(g => !g.k.ip).forEach(g => txarto.push(`❌ ${g.izena}: ez du IPrik.`));
+  const prest = ipdun.filter(g => g.k.ip);
+  let ondo = 0, guztira = 0;
+  for (let i = 0; i < prest.length; i++) for (let j = i + 1; j < prest.length; j++) {
+    guztira++;
+    const r = ping(S, prest[i].id, prest[j].id);
+    if (r.ok) ondo++; else txarto.push(`❌ ${prest[i].izena} → ${prest[j].izena}: ${r.lerroak[0].slice(2)}`);
+  }
+  if (ipdun.length < 2) return { ok: false, lerroak: ['ℹ️ Gutxienez IPdun bi gailu behar dira egiaztatzeko.'] };
+  lerroak.push(`🔎 Sarearen egiaztapena: ${ondo}/${guztira} bikotek ping egiten dute · ${ipdun.length} gailu IPdun`, ...txarto);
+  if (!txarto.length) lerroak.push('✅ Gailu guztiek elkarri ping egiten diote.');
+  return { ok: !txarto.length, lerroak };
 }
 
 const MW = 4000, MH = 2500; // world size: devices and rooms live inside it
@@ -128,9 +145,26 @@ export function garbitu(j) {
     }),
     loturak: (j.loturak ?? j.connections ?? []).map(l => ({ a: ids.get(String(l.a ?? l.from)), b: ids.get(String(l.b ?? l.to)), mota: s(l.mota ?? l.type, 12) }))
       .filter(l => l.a && l.b && l.a !== l.b),
-    zonak: (j.zonak ?? []).slice(0, 50).map((r, i) => ({ id: 'z' + (i + 1), izena: s(r.izena, 30), x: z(r.x, MW - 50), y: z(r.y, MH - 50), w: z(r.w, MW) || 400, h: z(r.h, MH) || 300 })),
+    zonak: (j.zonak ?? []).slice(0, 200).map((r, i) => ({ id: 'z' + (i + 1), mota: OBJEKTUAK[r.mota] ? r.mota : 'gela', izena: s(r.izena, 30),
+      x: z(r.x, MW - 50), y: z(r.y, MH - 50), w: z(r.w, MW) || 400, h: z(r.h, MH) || 300 })),
   };
 }
+
+// Physical-plan objects: [button, default w, default h, min size]. Rooms have a name; the rest are furniture/structure.
+export const OBJEKTUAK = { gela: ['▭ Gela', 640, 420, 150], horma: ['🧱 Horma', 400, 16, 10], atea: ['🚪 Atea', 90, 16, 10],
+  mahaia: ['🪑 Mahaia', 160, 80, 30], rack: ['🗄️ Racka', 80, 120, 30] };
+// Floor-plan templates: [mota, x, y, w, h, izena]. Only the plan changes; devices keep their places.
+const ilara = (mota, x0, y0, n, dx, w, h, dy = 0) => Array.from({ length: n }, (_, i) => [mota, x0 + i * dx, y0 + i * dy, w, h]);
+export const TXANTILOIAK = {
+  ikasgela: ['🏫 Ikasgela', [['gela', 100, 100, 1800, 1100, 'Ikasgela'], ['atea', 1650, 1192, 110, 16],
+    ...[0, 1, 2].flatMap(r => ilara('mahaia', 250, 450 + r * 230, 4, 380, 260, 90)), ['mahaia', 750, 200, 360, 100], ['rack', 1720, 160, 90, 140]]],
+  bulegoa: ['🏢 Bulegoa', [['gela', 100, 100, 1200, 1000, 'Bulegoa'], ['gela', 1300, 100, 700, 500, 'Bilera gela'], ['gela', 1300, 600, 700, 500, 'Zerbitzariak'],
+    ['atea', 500, 1092, 110, 16], ['atea', 1292, 300, 16, 110], ['atea', 1292, 800, 16, 110],
+    ...ilara('mahaia', 200, 250, 3, 340, 240, 100), ...ilara('mahaia', 200, 700, 3, 340, 240, 100), ['mahaia', 1450, 260, 400, 160], ...ilara('rack', 1500, 750, 3, 140, 90, 140)]],
+  cpd: ['🗄️ CPD', [['gela', 100, 100, 1600, 900, 'CPD'], ['atea', 200, 992, 110, 16], ['horma', 300, 520, 1200, 16],
+    ...ilara('rack', 320, 330, 8, 150, 90, 150), ...ilara('rack', 320, 600, 8, 150, 90, 150), ['mahaia', 1500, 820, 180, 90]]],
+};
+export const txantiloia = izena => TXANTILOIAK[izena][1].map(([mota, x, y, w, h, izena = ''], i) => ({ id: 'z' + (i + 1), mota, izena, x, y, w, h }));
 
 function gailuBerria(S, mota, x, y) {
   const id = 'g' + ++S.n;
@@ -155,13 +189,13 @@ const TALDEAK = [['Amaierako gailuak', ['pc', 'laptop', 'server', 'printer', 'sm
   ['Interkonexioa', ['router', 'switch', 'hub', 'patchpanel']], ['Haririk gabe', ['ap', 'ap_unifi']], ['Segurtasuna eta kanpoa', ['firewall', 'cloud']]];
 const LAG = {
   mugitu: 'Arrastatu paletatik gailuak · Sakatu gailu bat konfiguratzeko · Arrastatu hondoa mugitzeko · Gurpila: zooma',
-  fisikoa: 'Ikuspegi fisikoa: «▭ Gela» gelak marrazteko; arrastatu gela edo bere izkina urdina',
+  fisikoa: 'Ikuspegi fisikoa: txantiloi bat kargatu edo gehitu gelak, hormak, ateak, mahaiak eta rackak; arrastatu edo handitu izkina gorriarekin',
   konektatu: 'Sakatu lehen gailua, gero bigarrena: kable mota automatikoki aukeratzen da',
   ezabatu: 'Sakatu gailu, kable edo gela bat ezabatzeko',
 };
 
-/** Renders the simulator into `el`. opts: { eszenatokia, gakoa (localStorage), atxiki(fitxategiak), izenburua, atzera() } */
-export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburua = 'Sare-simulagailua', atzera } = {}) {
+/** Renders the simulator into `el`. opts: { eszenatokia, gakoa (localStorage), atxiki(fitxategiak), izenburua, atzera(), aldatu(gakoa, json) on every change } */
+export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburua = 'Sare-simulagailua', atzera, aldatu } = {}) {
   const gorde = `sarea-${gakoa}`;
   let S;
   try { S = garbitu(JSON.parse(localStorage.getItem(gorde))); if (!S.gailuak.length) throw 0; }
@@ -179,7 +213,9 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
         <button data-mo="mugitu" title="Hautatu eta mugitu (V)">✋ Hautatu</button>
         <button data-mo="konektatu" title="Kablea jarri bi gailuren artean (C)">🔌 Kableatu</button>
         <button data-mo="ezabatu" title="Ezabatu (D)">🗑️ Ezabatu</button></div>
-      <button data-zona hidden>▭ Gela</button>
+      <span data-fis class="taldeka" role="group" aria-label="Planoa" hidden>${Object.entries(OBJEKTUAK).map(([k, [t]]) => `<button data-obj="${k}">${t}</button>`).join('')}</span>
+      <select data-txantiloia aria-label="Plano txantiloia" hidden><option value="">📐 Txantiloia…</option>
+        ${Object.entries(TXANTILOIAK).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
       <select data-esz aria-label="Eszenatokia kargatu"><option value="">📂 Eszenatokia…</option>
         ${Object.entries(ESZENATOKIAK).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
     </div>
@@ -193,7 +229,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     <aside class="sim-konfig"></aside>
     <div class="sim-behea">
       <div class="sim-ping"><b>📡 Ping</b><select data-p1 aria-label="Nondik"></select><span>→</span><select data-p2 aria-label="Nora"></select>
-        <button data-ping class="nagusia">Bidali</button></div>
+        <button data-ping class="nagusia">Bidali</button><button data-egiaztatu title="Gailu IPdun guztien arteko ping-ak">🔎 Egiaztatu sarea</button></div>
       <pre class="kontsola" aria-live="polite">Konfiguratu IPak eta probatu konexioa ping-arekin.</pre>
       <div class="sim-ekintzak">
         <button data-json title="Deskargatu JSON">⬇️ JSON</button><button data-png title="Deskargatu irudia">🖼️ PNG</button>
@@ -236,7 +272,8 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
   }
 
   function marraztu() {
-    localStorage.setItem(gorde, JSON.stringify(S));
+    const json = JSON.stringify(S);
+    if (json !== localStorage.getItem(gorde)) { localStorage.setItem(gorde, json); aldatu?.(gorde, json); }
     const fis = ikuspegia === 'fisikoa';
     svg.innerHTML = `<defs>
         <pattern id="sareta-t" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="${fis ? '#ece6da' : '#e6edf5'}" stroke-width="1"/></pattern>
@@ -244,11 +281,8 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
         <filter id="itzala" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#0f1e3d" flood-opacity=".16"/></filter></defs>
       <rect data-hondoa x="-20000" y="-20000" width="40000" height="40000" fill="${fis ? '#faf7f1' : '#f8fbfe'}"/>
       <rect data-hondoa x="-20000" y="-20000" width="40000" height="40000" fill="url(#sareta)"/>
-      ${fis ? S.zonak.map(z => `<g data-z="${z.id}" style="cursor:move">
-        <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="10" fill="#98D8E8" fill-opacity=".16" stroke="#003082" stroke-width="5"/>
-        <rect x="${z.x}" y="${z.y}" width="${Math.min(z.w, 30 + z.izena.length * 17)}" height="46" rx="10" fill="#003082"/>
-        <text x="${z.x + 16}" y="${z.y + 31}" font-family="Segoe UI,system-ui,sans-serif" font-size="25" font-weight="700" fill="#fff">${esc(z.izena)}</text>
-        ${esportatzen ? '' : `<rect data-tamaina="${z.id}" x="${z.x + z.w - 26}" y="${z.y + z.h - 26}" width="26" height="26" rx="5" fill="#E8183A" style="cursor:nwse-resize"/>`}</g>`).join('') : ''}
+      ${fis ? [...S.zonak].sort((a, b) => (b.mota === 'gela') - (a.mota === 'gela')).map(z => `<g data-z="${z.id}" style="cursor:move">${objektua(z)}
+        ${esportatzen ? '' : `<rect data-tamaina="${z.id}" x="${z.x + z.w - 18}" y="${z.y + z.h - 18}" width="18" height="18" rx="4" fill="#E8183A" style="cursor:nwse-resize"/>`}</g>`).join('') : ''}
       ${S.loturak.map((l, i) => {
         const [a, b] = [gai(l.a), gai(l.b)], [ax, ay] = pos(a), [bx, by] = pos(b), [kol, marra] = KABLEA[l.mota] ?? KABLEA.zuzena;
         return `<g data-l="${i}" style="cursor:${modua === 'ezabatu' ? 'pointer' : 'default'}"><line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="transparent" stroke-width="26"/>
@@ -270,9 +304,37 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     if (!$('[data-p2]').value || $('[data-p2]').value === $('[data-p1]').value) $('[data-p2]').selectedIndex = 1;
     el.querySelectorAll('[data-ik]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ik === ikuspegia));
     el.querySelectorAll('[data-mo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mo === modua));
-    $('[data-zona]').hidden = !fis;
+    $('[data-fis]').hidden = $('[data-txantiloia]').hidden = !fis;
     oihala.dataset.modua = modua;
     $('[data-argi]').textContent = lotuNondik ? `${gai(lotuNondik)?.izena}: orain sakatu beste gailua` : modua === 'mugitu' && fis ? LAG.fisikoa : LAG[modua];
+  }
+
+  // SVG of one plan object (rooms first, so furniture is drawn on top).
+  function objektua(z) {
+    const { x, y, w, h } = z, txt = (t, tx, ty, kol = '#fff', tam = 25) => `<text x="${tx}" y="${ty}" font-family="Segoe UI,system-ui,sans-serif" font-size="${tam}" font-weight="700" fill="${kol}">${t}</text>`;
+    if (z.mota === 'horma') return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#4a5263"/>`;
+    if (z.mota === 'atea') { const r = Math.max(w, h); // door: gap in the wall plus its swing
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#8a5a2b" stroke-width="3"/>
+        <path d="${w >= h ? `M${x} ${y} L${x + r} ${y} A${r} ${r} 0 0 0 ${x} ${y - r} Z` : `M${x} ${y} L${x} ${y + r} A${r} ${r} 0 0 1 ${x - r} ${y} Z`}" fill="#8a5a2b" fill-opacity=".12" stroke="#8a5a2b" stroke-width="2" stroke-dasharray="6 5"/>`; }
+    if (z.mota === 'mahaia') return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#e3c39d" stroke="#8a5a2b" stroke-width="3"/>`;
+    if (z.mota === 'rack') return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#2b2f3a" stroke="#111" stroke-width="2"/>
+      ${Array.from({ length: Math.max(0, Math.floor(h / 22) - 1) }, (_, i) => `<line x1="${x + 8}" x2="${x + w - 8}" y1="${y + 18 + i * 22}" y2="${y + 18 + i * 22}" stroke="#7bd88f" stroke-width="3"/>`).join('')}`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#98D8E8" fill-opacity=".16" stroke="#003082" stroke-width="5"/>
+      <rect x="${x}" y="${y}" width="${Math.min(w, 30 + z.izena.length * 17)}" height="46" rx="10" fill="#003082"/>${txt(esc(z.izena), x + 16, y + 31)}`;
+  }
+  // Successful ping: a packet travels the cable path, hop by hop.
+  function animatu(bidea) {
+    const pt = bidea.map(id => pos(gai(id))), c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    Object.entries({ r: 16, fill: '#E8183A', stroke: '#fff', 'stroke-width': 5 }).forEach(([k, v]) => c.setAttribute(k, v));
+    svg.append(c);
+    const t0 = performance.now(), PAUSOA = 450;
+    (function urratsa(t) {
+      const k = Math.max(0, t - t0) / PAUSOA, i = Math.floor(k); // a frame's timestamp can precede t0
+      if (i >= pt.length - 1 || !c.isConnected) return c.remove();
+      const f = k - i, [[ax, ay], [bx, by]] = [pt[i], pt[i + 1]];
+      c.setAttribute('cx', ax + (bx - ax) * f); c.setAttribute('cy', ay + (by - ay) * f);
+      requestAnimationFrame(urratsa);
+    })(t0);
   }
 
   function konfigMarraztu() {
@@ -379,7 +441,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     const [px, py] = puntua(ev), { g, z, dx, dy } = arrastaka, mugatu = (v, max) => Math.max(0, Math.min(max, Math.round(v / 5) * 5));
     if (g) { const [x, y] = [mugatu(px - dx, MW - 100), mugatu(py - dy, MH - 100)];
       if (ikuspegia === 'fisikoa') [g.fx, g.fy] = [x, y]; else [g.x, g.y] = [x, y]; }
-    else if (arrastaka.tamaina) [z.w, z.h] = [Math.max(150, mugatu(px - dx, MW)), Math.max(110, mugatu(py - dy, MH))];
+    else if (arrastaka.tamaina) { const min = OBJEKTUAK[z.mota]?.[3] ?? 150; [z.w, z.h] = [Math.max(min, mugatu(px - dx, MW)), Math.max(min, mugatu(py - dy, MH))]; }
     else [z.x, z.y] = [mugatu(px - dx, MW - 50), mugatu(py - dy, MH - 50)];
     marraztu();
   };
@@ -413,11 +475,14 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     if (d.mo) { modua = d.mo; lotuNondik = null; return marraztu(); }
     if (d.zoom) return zooma(+d.zoom);
     if ('egokitu' in d) return egokitu();
-    if ('zona' in d) {
-      const izena = prompt('Gelaren izena (adib.: Bulegoa, Zerbitzari gela):');
-      if (izena) { S.zonak.push({ id: 'z' + Date.now(), izena: izena.slice(0, 30), x: Math.round(ik.x + ik.w * .1), y: Math.round(ik.y + ik.h * .1), w: 640, h: 420 }); marraztu(); }
+    if (d.obj) {
+      const izena = d.obj === 'gela' ? prompt('Gelaren izena (adib.: Bulegoa, Zerbitzari gela):') : '';
+      if (izena === null || (d.obj === 'gela' && !izena.trim())) return;
+      const [, w, h] = OBJEKTUAK[d.obj];
+      S.zonak.push({ id: 'z' + Date.now(), mota: d.obj, izena: izena.slice(0, 30), x: Math.round(ik.x + ik.w * .3), y: Math.round(ik.y + ik.h * .3), w, h }); marraztu();
     }
-    if ('ping' in d) { const r = ping(S, $('[data-p1]').value, $('[data-p2]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); }
+    if ('ping' in d) { const r = ping(S, $('[data-p1]').value, $('[data-p2]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) animatu(r.bidea); }
+    if ('egiaztatu' in d) { const r = egiaztapena(S); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); }
     if ('garbitu' in d && confirm('Diagrama osoa ezabatu?')) { S = { n: 0, gailuak: [], loturak: [], zonak: [] }; hautatua = null; marraztu(); konfigMarraztu(); }
     if ('json' in d) deskargatu(jsonBlob(), 'sarea.json');
     if ('png' in d) deskargatu(await pngBlob(), `sarea-${ikuspegia}.png`);
@@ -426,13 +491,19 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
       ikuspegia = 'logikoa'; const logikoa = await pngBlob();
       ikuspegia = 'fisikoa'; const fisikoa = await pngBlob();
       ikuspegia = lehen; marraztu();
-      await atxiki([['sarea.json', jsonBlob()], ['sarea-logikoa.png', logikoa], ['sarea-fisikoa.png', fisikoa]]);
+      await atxiki([['sarea.json', jsonBlob()], ['sarea-logikoa.png', logikoa], ['sarea-fisikoa.png', fisikoa],
+        ['sarea-egiaztapena.txt', new Blob([egiaztapena(S).lerroak.join('\n')], { type: 'text/plain;charset=utf-8' })]]);
     }
   };
   $('[data-esz]').onchange = ev => {
     const k = ev.target.value; ev.target.value = '';
     if (!k || (S.gailuak.length && !confirm('Eszenatokia kargatu? Oraingo diagrama ordezkatuko da.'))) return;
     S = eszenatokia(k); hautatua = null; marraztu(); konfigMarraztu(); egokitu(); idatzi([`${ESZENATOKIAK[k][0]}: ${ESZENATOKIAK[k][1]}`]);
+  };
+  $('[data-txantiloia]').onchange = ev => {
+    const k = ev.target.value; ev.target.value = '';
+    if (!k || (S.zonak.length && !confirm('Txantiloia kargatu? Oraingo gelak, hormak eta altzariak ordezkatuko dira (gailuak ez).'))) return;
+    S.zonak = txantiloia(k); marraztu(); egokitu(); idatzi([`📐 ${TXANTILOIAK[k][0]} kargatuta. Mugitu gailuak gelaren barrura.`]);
   };
   $('[data-inp]').onchange = async ev => {
     try { S = garbitu(JSON.parse(await ev.target.files[0].text())); hautatua = null; marraztu(); konfigMarraztu(); egokitu(); idatzi([`⬆️ ${S.gailuak.length} gailu inportatuta.`]); }

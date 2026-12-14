@@ -11,7 +11,7 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 
 ## Ficheros clave
 - `index.html`, `app.js` (los tres portales), `style.css`, `config.js` (clave pública *publishable*).
-- `supabase/schema.sql`, `supabase/baimenak.sql`: esquema, RLS y triggers.
+- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql` (en este orden): esquema, RLS y triggers.
 - `tresnak/`: herramientas nativas que se cargan con `import()`:
   - `sarea.js`: simulador de red estilo draw.io;
   - `pc.js`: PC muntaia;

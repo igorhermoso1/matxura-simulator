@@ -92,23 +92,31 @@ export function txostena(c, b) {
     ...e.arazoak.map(([m, t]) => `  [${m}] ${t}`), ...e.onak.map(t => `  [ondo] ${t}`)].join('\n');
 }
 
-/** Renders the builder into `el`. opts: { bezeroa (client id), gakoa (localStorage), atxiki(fitxategiak) } */
-export function pc(el, { bezeroa, gakoa = 'librea', atxiki } = {}) {
-  const gorde = `pc-${gakoa}`;
+// Teacher-made client (table pc_bezeroak) → the shape of PC_CLIENTS, so evaluation rules apply unchanged.
+export const bezeroBihurtu = r => ({ id: r.id, avatar: r.avatarra || '🧑', name: r.izena, context: r.testuingurua || 'Irakaslearen bezeroa',
+  budget: r.aurrekontua, needs: r.beharrak, requirements: { maxBudget: r.gehienez ?? Math.round(r.aurrekontua * 1.1),
+    minRam: r.min_ram ?? undefined, minStorage: r.min_biltegia ?? undefined, needsGPU: r.gpu_behar, preferIGPU: !r.gpu_behar, hint: r.pista } });
+
+/** Renders the builder into `el`. opts: { bezeroa (client id), gakoa (localStorage), atxiki(fitxategiak), bezeroak (extra clients), aldatu(gakoa, json) } */
+export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldatu } = {}) {
+  const gorde = `pc-${gakoa}`, BEZEROAK = [...PC_CLIENTS, ...bezeroak];
   let c = null, b = {}, irekita = null, emaitza = false;
   try { // stored as ids so catalogue price updates apply
     const s = JSON.parse(localStorage.getItem(gorde));
-    c = PC_CLIENTS.find(x => x.id === s.bezeroa) ?? null;
+    c = BEZEROAK.find(x => x.id === s.bezeroa) ?? null;
     for (const [k, id] of Object.entries(s.b ?? {})) { const p = PC_CATALOG[k]?.find(x => x.id === id); if (p) b[k] = p; }
   } catch { /* nothing saved yet */ }
-  if (!c && bezeroa) c = PC_CLIENTS.find(x => x.id === bezeroa) ?? null;
-  const gordeOrain = () => localStorage.setItem(gorde, JSON.stringify({ bezeroa: c?.id, b: Object.fromEntries(Object.entries(b).map(([k, p]) => [k, p.id])) }));
+  if (!c && bezeroa) c = BEZEROAK.find(x => x.id === bezeroa) ?? null;
+  const gordeOrain = () => {
+    const json = JSON.stringify({ bezeroa: c?.id, b: Object.fromEntries(Object.entries(b).map(([k, p]) => [k, p.id])) });
+    if (json !== localStorage.getItem(gorde)) { localStorage.setItem(gorde, json); aldatu?.(gorde, json); }
+  };
 
   function marraztu() {
     gordeOrain();
     if (!c) {
       el.innerHTML = `<div class="pc"><p class="laguntza">Bezero bat dator eskaera eta aurrekontu batekin. Aukeratu bezeroa eta munta iezaiozu PC egokia: bateragarritasuna, aurrekontua eta benetako beharrak.</p>
-        <div class="sareta">${PC_CLIENTS.map(x => `<button class="txartela bezero-txartela" data-bez="${esc(x.id)}">
+        <div class="sareta">${BEZEROAK.map(x => `<button class="txartela bezero-txartela" data-bez="${esc(x.id)}">
           <span class="avatarra">${x.avatar}</span><strong>${esc(x.name)}</strong><small>${esc(x.context)} · 💰 ${x.budget} €</small><small>${esc(x.needs)}</small></button>`).join('')}</div></div>`;
       return;
     }
@@ -130,7 +138,7 @@ export function pc(el, { bezeroa, gakoa = 'librea', atxiki } = {}) {
         ${e.onak.map(t => `<li class="ondo">✅ ${esc(t)}</li>`).join('')}</ul></div>` : ''}
       <div class="pc-zerrenda">${KATEGORIAK.map(([k, l]) => `<section class="txartela pc-kat ${b[k] ? 'beteta' : ''}">
         <button class="pc-goiburua" data-ireki="${k}" aria-expanded="${irekita === k}">
-          <span>${l}</span><span>${b[k] ? `<b>${esc(b[k].name)}</b> · ${b[k].price} €` : '<i>Aukeratu…</i>'}</span></button>
+          <span><img src="irudiak/piezak/${k}.png" alt="" class="pieza-irudia" onerror="this.remove()">${l}</span><span>${b[k] ? `<b>${esc(b[k].name)}</b> · ${b[k].price} €` : '<i>Aukeratu…</i>'}</span></button>
         ${irekita === k ? `<ul class="aukerak">${PC_CATALOG[k].map(p => { const { w, n } = abisuak(b, k, p); return `
           <li><button data-hartu="${esc(p.id)}" class="${w.length ? 'txarto' : ''} ${b[k]?.id === p.id ? 'hautatua' : ''}">
             <span><b>${esc(p.name)}</b><small>${esc(ezaugarriak(k, p))}</small>
@@ -143,7 +151,7 @@ export function pc(el, { bezeroa, gakoa = 'librea', atxiki } = {}) {
     const t = ev.target.closest('button');
     if (!t) return;
     const d = t.dataset;
-    if (d.bez) { c = PC_CLIENTS.find(x => x.id === d.bez); b = {}; emaitza = false; }
+    if (d.bez) { c = BEZEROAK.find(x => x.id === d.bez); b = {}; emaitza = false; }
     else if (d.ireki) irekita = irekita === d.ireki ? null : d.ireki;
     else if (d.hartu) { b[irekita] = PC_CATALOG[irekita].find(p => p.id === d.hartu); irekita = KATEGORIAK[KATEGORIAK.findIndex(([k]) => k === irekita) + 1]?.[0] ?? null; emaitza = false; }
     else if ('kendu' in d) { delete b[irekita]; emaitza = false; }

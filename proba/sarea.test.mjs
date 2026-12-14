@@ -40,3 +40,23 @@ assert.equal(j.gailuak.length, 2); assert.equal(j.loturak.length, 1);
 assert.equal(j.gailuak[0].x, 3900); assert.equal(j.gailuak[0].y, 0); assert.equal(j.gailuak[0].k.gw, '10.0.0.254');
 assert.equal(j.gailuak[1].k.pass, 'x');
 console.log('sarea ok');
+
+// Automatic topology check: every IP pair must ping; ping returns the path for the packet animation.
+import { egiaztapena, txantiloia, TXANTILOIAK } from '../tresnak/sarea.js';
+const E = eszenatokia('oficina');
+assert.match(egiaztapena(E).lerroak[0], /0\/0/);
+E.gailuak.filter(d => d.mota === 'pc').forEach((d, i) => Object.assign(d.k, { ip: `192.168.1.${10 + i}` }));
+let r = egiaztapena(E);
+assert.equal(r.ok, false); assert.ok(r.lerroak.some(l => /Inprimagailua.*IPrik/.test(l)));
+E.gailuak.find(d => d.mota === 'printer').k.ip = '192.168.1.50'; E.gailuak.find(d => d.mota === 'server').k.ip = '192.168.1.60';
+r = egiaztapena(E);
+assert.equal(r.ok, true, r.lerroak.join('\n')); assert.match(r.lerroak[0], /21\/21/);
+assert.deepEqual(ping(E, 'g3', 'g4').bidea, ['g3', 'g2', 'g4']);
+E.gailuak.find(d => d.mota === 'server').k.ip = '192.168.1.10';
+assert.equal(egiaztapena(E).ok, false);
+
+// Floor plan: templates give rooms + furniture; import keeps object types and drops unknown ones to 'gela'.
+for (const k of Object.keys(TXANTILOIAK)) assert.ok(txantiloia(k).some(z => z.mota === 'gela') && txantiloia(k).some(z => z.mota !== 'gela'));
+const pz = garbitu({ gailuak: [{ mota: 'pc' }], zonak: [{ mota: 'atea', x: 1, y: 2, w: 90, h: 16 }, { mota: '<script>', izena: 'x' }] }).zonak;
+assert.deepEqual(pz.map(z => z.mota), ['atea', 'gela']);
+console.log('sarea+ ok');

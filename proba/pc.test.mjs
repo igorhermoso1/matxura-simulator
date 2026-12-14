@@ -28,3 +28,11 @@ assert.match(t, /GUZTIRA: \d+ €/); assert.match(t, /pccomponentes\.com\/buscar
 // Catalogue clients mapped from KAT-031..036 must exist.
 for (const id of ['cli-ofi-1', 'cli-stud-1', 'cli-edu-1', 'cli-cafe-1', 'cli-abuelo-1', 'cli-dev-1']) assert.ok(PC_CLIENTS.some(c => c.id === id), id);
 console.log('pc ok');
+
+// Teacher-made clients are evaluated with the same rules.
+import { bezeroBihurtu } from '../tresnak/pc.js';
+const miren = bezeroBihurtu({ id: 'irak-1', izena: 'Miren', aurrekontua: 500, beharrak: 'Office', min_ram: 32, gpu_behar: true, pista: '' });
+assert.equal(miren.requirements.maxBudget, 550);
+const em = ebaluatu(miren, b);
+assert.ok(em.arazoak.some(([m, t]) => m === 'kritikoa' && /GPU dedikatua/.test(t)) && em.arazoak.some(([, t]) => /RAMa/.test(t)));
+console.log('pc+ ok');

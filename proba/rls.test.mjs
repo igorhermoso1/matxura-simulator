@@ -19,6 +19,7 @@ await db.exec(`
     as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `);
 await db.exec(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
+await db.exec(readFileSync(new URL('../supabase/migrazioa-01.sql', import.meta.url), 'utf8'));
 await db.exec(`
   grant usage on schema public, auth, storage to authenticated;
   grant all on all tables in schema public, storage to authenticated;
@@ -78,5 +79,50 @@ await gisa(ira, `update esleipenak set nota=8.5, iruzkina='Ondo', egoera='ebalua
 assert.equal((await gisa(ira, `select egoera from matxurak where id='KAT-001'`))[0].egoera, 'konponduta');
 await huts(t1, `update esleipenak set ibilbidea='berria', egoera='lanean'`);
 assert.equal((await gisa(t1, `select nota from esleipenak`))[0].nota, '8.50');
+
+// ---------- migrazioa-01 ----------
+// Timeline dates come from the status change only (a group can't forge them).
+const [d] = await gisa(ira, `select lanean_data, ebaluazio_data, entrega_data from esleipenak`);
+assert.ok(d.lanean_data && d.ebaluazio_data && d.entrega_data);
+await gisa(ira, `insert into matxurak (id, jatorria, izenburua, deskribapena) values ('KAT-002','katalogoa','2','2')`);
+await gisa(ira, `insert into esleipenak (matxura_id, taldea) values ('KAT-002', $1)`, [t1]);
+const [d2] = await gisa(t1, `update esleipenak set egoera='lanean', lanean_data='2000-01-01', ebaluazio_data=now() where matxura_id='KAT-002' returning *`);
+assert.ok(new Date(d2.lanean_data).getFullYear() > 2000); assert.equal(d2.ebaluazio_data, null);
+
+// Escape room: KAT-003 follows KAT-002; T1 sees its assignment but not the matxura until KAT-002 is passed (≥ 5).
+await gisa(ira, `insert into matxurak (id, jatorria, izenburua, deskribapena, aurrekoa) values ('KAT-003','katalogoa','3','sekretua','KAT-002')`);
+await gisa(ira, `insert into esleipenak (matxura_id, taldea) values ('KAT-003', $1)`, [t1]);
+assert.equal((await gisa(t1, `select * from esleipenak where matxura_id='KAT-003'`)).length, 1);
+assert.equal((await gisa(t1, `select * from matxurak where id='KAT-003'`)).length, 0);
+await gisa(ira, `update esleipenak set nota=4, egoera='ebaluatua' where matxura_id='KAT-002'`);
+assert.equal((await gisa(t1, `select * from matxurak where id='KAT-003'`)).length, 0);
+await gisa(ira, `update esleipenak set nota=6 where matxura_id='KAT-002'`);
+assert.equal((await gisa(t1, `select * from matxurak where id='KAT-003'`)).length, 1);
+assert.equal((await gisa(t1, `update matxurak set aurrekoa=null returning *`)).length, 0);
+
+// Tool work: own rows only; the teacher can read them.
+await gisa(t1, `insert into lanak (gakoa, datuak) values ('sarea-1', '{"n":1}')`);
+await huts(t1, `insert into lanak (jabea, gakoa, datuak) values ($1, 'sarea-1', '{}')`, [t2]);
+assert.equal((await gisa(t2, `select * from lanak`)).length, 0);
+assert.equal((await gisa(ira, `select * from lanak`)).length, 1);
+
+// Members: a group manages its own; others can't see them.
+await gisa(t1, `insert into kideak (izena, deskribapena) values ('Ane', 'Sareak')`);
+await huts(t1, `insert into kideak (taldea, izena) values ($1, 'Hacker')`, [t2]);
+assert.equal((await gisa(t2, `select * from kideak`)).length, 0);
+assert.equal((await gisa(ira, `select * from kideak`)).length, 1);
+
+// PC clients: only the teacher creates them; everyone reads them.
+await huts(t1, `insert into pc_bezeroak (izena, aurrekontua, beharrak) values ('x', 500, 'y')`);
+await gisa(ira, `insert into pc_bezeroak (izena, aurrekontua, beharrak) values ('Miren', 500, 'Office')`);
+assert.equal((await gisa(t2, `select * from pc_bezeroak`)).length, 1);
+
+// Ranking: empty for groups until the teacher enables it; teacher always sees it. Never row data.
+assert.equal((await gisa(t2, `select * from sailkapena()`)).length, 0);
+assert.equal((await gisa(ira, `select * from sailkapena()`)).length, 2);
+await huts(t1, `insert into ezarpenak values ('sailkapena', 'true')`);
+await gisa(ira, `insert into ezarpenak values ('sailkapena', 'true')`);
+const sk = await gisa(t2, `select * from sailkapena()`);
+assert.deepEqual(sk.map(r => [r.taldea, +r.konponduta, r.batez_bestekoa]), [['T1', 2, '7.25'], ['T2', 0, null]]);
 
 console.log('RLS ok');
