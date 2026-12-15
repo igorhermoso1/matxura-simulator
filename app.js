@@ -84,6 +84,8 @@ async function hasi() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return saioa();
   ni = ok(await sb.from('profilak').select('*').eq('id', session.user.id).single());
+  // Teacher accounts are created with a shared password: the first login asks for an own one (flag kept in the user's metadata).
+  if (ni.rola === 'irakaslea' && !session.user.user_metadata?.pasahitza_aldatua) return pasahitzaAldatu();
   fitxak = {
     taldea: [['Gure matxurak', taldearenak], ['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
     bezeroa: [['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
@@ -118,6 +120,29 @@ function saioa() {
       const u = ev.target.u.value.trim().toLowerCase();
       const { error } = await sb.auth.signInWithPassword({ email: u.includes('@') ? u : `${u}@${DOMEINUA}`, password: ev.target.p.value });
       if (error) return mezua('Erabiltzailea edo pasahitza okerra');
+      await hasi();
+    });
+  };
+}
+
+function pasahitzaAldatu() {
+  $('#nab').innerHTML = `<span class="ni">${esc(ni.izena)}</span><button id="irten">Irten</button>`;
+  $('#irten').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  app.innerHTML = `<form id="pf" class="txartela saioa">
+    <h1>🔑 Zure pasahitza</h1>
+    <p class="leloa">Lehen aldia da: jarri zuk bakarrik dakizun pasahitz bat (gutxienez 10 karaktere).</p>
+    <label>Pasahitz berria <input name="p1" type="password" required minlength="10" autocomplete="new-password"></label>
+    <label>Errepikatu <input name="p2" type="password" required minlength="10" autocomplete="new-password"></label>
+    <button class="nagusia">Gorde eta sartu</button>
+  </form>`;
+  $('#pf').onsubmit = ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    if (f.p1.value !== f.p2.value) return mezua('Pasahitzak ez datoz bat');
+    lanean(f, async () => {
+      const { error } = await sb.auth.updateUser({ password: f.p1.value, data: { pasahitza_aldatua: true } });
+      if (error) return mezua(error.message.includes('different') ? 'Pasahitz berriak zaharraren desberdina izan behar du' : error.message);
+      mezua('🔑 Pasahitza aldatuta', true);
       await hasi();
     });
   };
@@ -169,9 +194,11 @@ async function taldearenak() {
     sb.from('esleipenak').select('*, matxurak(*)').order('esleipen_data', { ascending: false }).order('id').then(ok),
     sb.rpc('sailkapena').then(ok), // empty unless the teacher turned the ranking on
     sb.from('kideak').select('*').order('id').then(ok)]);
+  const bideak = kideak.map(k => k.argazkia).filter(Boolean);
+  const argazkiak = Object.fromEntries(bideak.length ? ok(await BUCKET.createSignedUrls(bideak, 3600)).map(s => [s.path, s.signedUrl]) : []);
   if (n !== bista) return;
   const kont = k => zer.filter(e => k.includes(e.egoera)).length;
-  app.innerHTML = goiburua(`Kaixo, ${esc(ni.izena)} 👋`, 'Zuen matxurak. Txartel bakoitzak dio zer egin hurrengo.') +
+  app.innerHTML = '<i class="hasiera" hidden></i>' + goiburua(`Kaixo, ${esc(ni.izena)} 👋`, 'Zuen matxurak. Txartel bakoitzak dio zer egin hurrengo.') +
     (zer.length ? zenbakiak([[kont(['esleitua']), 'Hasteko', 'gorria'], [kont(['lanean']), 'Lanean', 'horia'], [kont(['entregatua']), 'Zuzentzeko zain'], [kont(['ebaluatua']), 'Ebaluatuta', 'berdea']]) +
     `<div class="sareta">${zer.map(e => !e.matxurak ? `
     <div class="txartela matxura blokeatua"><span class="matxura-goia"><span class="ikonoa">🔒</span>${egoera(e.egoera)}</span>
@@ -186,26 +213,50 @@ async function taldearenak() {
        Bitartean, probatu <button data-tresnak>🧰 Tresnak</button> fitxako simulagailuak.`)) +
     (sailk.length ? sailkapenTaula(sailk) : '') + `
     <h2>👥 Taldekideak</h2>
-    <div class="sareta kideak">${kideak.map(k => `<div class="txartela kidea"><strong>${esc(k.izena)}</strong><small>${esc(k.deskribapena)}</small>
+    <div class="sareta kideak">${kideak.map(k => `<div class="txartela kidea">
+      <label class="argazkia" title="Argazkia aldatu">${argazkiak[k.argazkia] ? `<img src="${esc(argazkiak[k.argazkia])}" alt="">` : '<span aria-hidden="true">👤</span>'}
+        <input type="file" accept="image/*" data-argazkia="${k.id}" hidden><small>📷 Aldatu</small></label>
+      <strong>${esc(k.izena)}</strong>${k.kargua ? `<em>${esc(k.kargua)}</em>` : ''}<small>${esc(k.deskribapena)}</small>
       <button data-kide-kendu="${k.id}" class="arriskua">Kendu</button></div>`).join('')}
       <form id="kidea" class="txartela"><label>Izena <input name="izena" required maxlength="60"></label>
-        <label>Deskribapena <textarea name="deskribapena" rows="2" maxlength="500" placeholder="Zeregina taldean, indarguneak…"></textarea></label>
+        <label>Kargua <input name="kargua" maxlength="60" placeholder="Sare-arduraduna, bozeramailea…"></label>
+        <label>Bestelakoak <textarea name="deskribapena" rows="2" maxlength="500" placeholder="Indarguneak, interesak…"></textarea></label>
+        <label>Argazkia <input name="argazkia" type="file" accept="image/*"></label>
         <button class="nagusia">➕ Gehitu kidea</button></form></div>`;
   $('#kidea').onsubmit = ev => {
     ev.preventDefault();
     const f = ev.target;
     lanean(f, async () => {
-      ok(await sb.from('kideak').insert({ izena: f.izena.value.trim(), deskribapena: f.deskribapena.value.trim() }));
-      mezua(`👥 ${f.izena.value.trim()} gehituta`, true);
+      const k = ok(await sb.from('kideak').insert({ izena: f.izena.value.trim(), kargua: f.kargua.value.trim(), deskribapena: f.deskribapena.value.trim() }).select().single());
+      if (f.argazkia.files[0]) await argazkiaIgo(k, f.argazkia.files[0]);
+      mezua(`👥 ${k.izena} gehituta`, true);
       await taldearenak();
     });
   };
+  app.querySelectorAll('[data-argazkia]').forEach(i => i.onchange = () => i.files[0] &&
+    lanean(i.closest('.kidea'), async () => { await argazkiaIgo(kideak.find(x => String(x.id) === i.dataset.argazkia), i.files[0]); await taldearenak(); }));
   app.querySelectorAll('[data-kide-kendu]').forEach(b => b.onclick = () => {
     const k = kideak.find(x => String(x.id) === b.dataset.kideKendu);
-    if (confirm(`${k.izena} taldetik kendu?`)) lanean(b.parentElement, async () => { ok(await sb.from('kideak').delete().eq('id', k.id)); await taldearenak(); });
+    if (confirm(`${k.izena} taldetik kendu?`)) lanean(b.parentElement, async () => {
+      ok(await sb.from('kideak').delete().eq('id', k.id));
+      if (k.argazkia) await BUCKET.remove([k.argazkia]);
+      await taldearenak();
+    });
   });
   app.querySelectorAll('[data-id]').forEach(b => b.onclick = () => esleipena(b.dataset.id));
   app.querySelector('[data-tresnak]')?.addEventListener('click', () => tresnak());
+}
+
+// Member photo: cropped square and shrunk to 256 px WebP in the browser, so a phone photo never fills the bucket.
+async function argazkiaIgo(k, fitx) {
+  const irudia = await createImageBitmap(fitx), s = Math.min(irudia.width, irudia.height), c = document.createElement('canvas');
+  c.width = c.height = 256;
+  c.getContext('2d').drawImage(irudia, (irudia.width - s) / 2, (irudia.height - s) / 2, s, s, 0, 0, 256, 256);
+  const blob = await new Promise(r => c.toBlob(r, 'image/webp', .85));
+  const bidea = `${ni.id}/kideak/${k.id}-${Date.now()}.webp`;
+  ok(await BUCKET.upload(bidea, blob, { contentType: 'image/webp' }));
+  ok(await sb.from('kideak').update({ argazkia: bidea }).eq('id', k.id));
+  if (k.argazkia) await BUCKET.remove([k.argazkia]); // the old photo is no longer referenced
 }
 
 // Shared by group (edit) and teacher (grade).
@@ -218,7 +269,7 @@ async function esleipena(id) {
   const fitx = ok(await BUCKET.list(karpeta));
   const estekak = fitx.length ? ok(await BUCKET.createSignedUrls(fitx.map(f => `${karpeta}/${f.name}`), 3600)) : [];
   const ebazpena = ira ? (await sb.from('ebazpenak').select('ebazpen_eredua').eq('matxura_id', m.id).maybeSingle()).data : null;
-  const kideak = ira ? ok(await sb.from('kideak').select('izena').eq('taldea', e.taldea).order('id')) : [];
+  const kideak = ira ? ok(await sb.from('kideak').select('izena, kargua').eq('taldea', e.taldea).order('id')) : [];
   if (n !== bista) return;
 
   app.innerHTML = `
@@ -228,7 +279,7 @@ async function esleipena(id) {
     <article class="txartela matxura-xehe">
       <p class="matxura-goia"><span class="ikonoa">${IKONOA[m.kategoria] ?? '🛠️'}</span>${egoera(e.egoera)} <small>${esc(m.id)} · ${esc(KATEGORIA[m.kategoria] ?? '')} · ${'●'.repeat(m.zailtasuna ?? 0)}</small></p>
       <h1>${esc(m.izenburua)}</h1>
-      ${ira ? `<p><b>Taldea:</b> ${esc(e.profilak.izena)}${kideak.length ? ` (${kideak.map(k => esc(k.izena)).join(', ')})` : ''} · <b>Entregatua:</b> ${data(e.entrega_data)}</p>` : ''}
+      ${ira ? `<p><b>Taldea:</b> ${esc(e.profilak.izena)}${kideak.length ? ` (${kideak.map(k => esc(k.izena) + (k.kargua ? ` – ${esc(k.kargua)}` : '')).join(', ')})` : ''} · <b>Entregatua:</b> ${data(e.entrega_data)}</p>` : ''}
       <blockquote><b>${esc(m.bezeroa ?? 'Bezeroa')}:</b> ${esc(m.deskribapena)}</blockquote>
       ${m.entregagarriak.length ? `<h2>Zer entregatu</h2><ul>${m.entregagarriak.map(x => `<li>${estekatu(x)}</li>`).join('')}</ul>` : ''}
       ${m.vm_behar_da ? `<p class="oharra">Makina birtuala behar da: esportatu <code>.ova</code> gisa, igo zuen Drive edo OneDrive-ra, partekatu irakaslearekin eta itsatsi esteka behean.</p>` : ''}
@@ -311,7 +362,7 @@ async function bezeroa(argi) {
   const nireak = ok(await sb.from('matxurak').select('id, izenburua, egoera, sortze_data').eq('sortzailea', ni.id)
     .order('sortze_data', { ascending: false }).order('id'));
   if (n !== bista) return;
-  app.innerHTML = goiburua('📨 Matxura bidali', 'Zure ordenagailuak edo sareak arazoren bat badu, deskribatu hemen. Irakasleak talde bati esleituko dio eta taldeak konponduko du.') + `
+  app.innerHTML = (ni.rola === 'bezeroa' ? '<i class="hasiera" hidden></i>' : '') + goiburua('📨 Matxura bidali', 'Zure ordenagailuak edo sareak arazoren bat badu, deskribatu hemen. Irakasleak talde bati esleituko dio eta taldeak konponduko du.') + `
     <div class="bi-zutabe"><form id="f" class="txartela">
       <label>Zure izena <input name="bezeroa" required maxlength="80" value="${ni.rola === 'taldea' ? '' : esc(ni.izena)}"></label>
       <label>Laburpena <input name="izenburua" required maxlength="120" placeholder="Adib.: Ordenagailuak ez du pizten"></label>
@@ -347,7 +398,7 @@ async function entregak(argi) {
   if (n !== bista) return;
   const zuzentzeko = zer.filter(e => e.egoera === 'entregatua').length;
   const notak = zer.filter(e => e.nota != null).map(e => +e.nota);
-  app.innerHTML = goiburua('Entregak', zuzentzeko ? `📥 <b>${zuzentzeko}</b> entrega zuzentzeko. Sakatu lerro bat irekitzeko.` : 'Ez dago zuzentzeko entregarik. Sakatu lerro bat irekitzeko.',
+  app.innerHTML = '<i class="hasiera" hidden></i>' + goiburua('Entregak', zuzentzeko ? `📥 <b>${zuzentzeko}</b> entrega zuzentzeko. Sakatu lerro bat irekitzeko.` : 'Ez dago zuzentzeko entregarik. Sakatu lerro bat irekitzeko.',
     `<div class="goiburu-ekintzak"><button data-csv ${zer.length ? '' : 'disabled'}>⬇️ Notak (CSV / Excel)</button>
       <label class="aukera"><input type="checkbox" data-sailk ${ezarp?.balioa === true ? 'checked' : ''}> 🏆 Sailkapena taldeei erakutsi</label></div>`) + (zer.length ?
     zenbakiak([[zuzentzeko, 'Zuzentzeko', 'gorria'], [zer.filter(e => ['esleitua', 'lanean'].includes(e.egoera)).length, 'Esleituta edo lanean', 'horia'],

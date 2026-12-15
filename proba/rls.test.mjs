@@ -20,6 +20,7 @@ await db.exec(`
 `);
 await db.exec(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
 await db.exec(readFileSync(new URL('../supabase/migrazioa-01.sql', import.meta.url), 'utf8'));
+await db.exec(readFileSync(new URL('../supabase/migrazioa-02.sql', import.meta.url), 'utf8'));
 await db.exec(`
   grant usage on schema public, auth, storage to authenticated;
   grant all on all tables in schema public, storage to authenticated;
@@ -111,6 +112,10 @@ await gisa(t1, `insert into kideak (izena, deskribapena) values ('Ane', 'Sareak'
 await huts(t1, `insert into kideak (taldea, izena) values ($1, 'Hacker')`, [t2]);
 assert.equal((await gisa(t2, `select * from kideak`)).length, 0);
 assert.equal((await gisa(ira, `select * from kideak`)).length, 1);
+// migrazioa-02: job title and photo; the photo path must sit in the group's own kideak/ folder.
+await gisa(t1, `update kideak set kargua = 'Sare-arduraduna', argazkia = $1 || '/kideak/1.webp'`, [t1]);
+await huts(t1, `update kideak set argazkia = $1 || '/kideak/1.webp'`, [t2]);
+await huts(t1, `update kideak set argazkia = $1 || '/5/ebazpena.pdf'`, [t1]);
 
 // PC clients: only the teacher creates them; everyone reads them.
 await huts(t1, `insert into pc_bezeroak (izena, aurrekontua, beharrak) values ('x', 500, 'y')`);

@@ -357,3 +357,15 @@ small.kritikoa, li.kritikoa { color: var(--red-2); } small.abisua, li.abisua { c
   .xehetasuna { display: block; } textarea { border: 0; resize: none; height: auto; field-sizing: content; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .75em; word-break: break-all; }
 }
+
+/* ---------- Ikastola pixel-art background: login and each portal's home page ---------- */
+/* Home pages fade the photo into the page colour so tables stay readable; the login shows it whole. */
+body:has(main .hasiera) { background: linear-gradient(#f2f6fa80, #f2f6fae6 45%, var(--bg) 80%), url("irudiak/img/ikastola.webp") center top / cover fixed; }
+body:has(.saioa) { background: linear-gradient(#00225e22, #00225e66), url("irudiak/img/ikastola.webp") center / cover fixed; }
+body:has(main .hasiera) .orri-goiburua { backdrop-filter: blur(2px); }
+
+/* Member cards: photo, name, job title, other */
+.kidea .argazkia { align-self: center; display: grid; justify-items: center; cursor: pointer; }
+.kidea .argazkia img, .kidea .argazkia > span { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--sky); background: var(--sky-2); display: grid; place-items: center; font-size: 2.6rem; }
+.kidea .argazkia small { font-size: .75rem; }
+.kidea strong { text-align: center; } .kidea em { text-align: center; color: var(--navy); font-style: normal; font-weight: 600; font-size: .9rem; }

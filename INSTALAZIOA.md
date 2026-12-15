@@ -9,7 +9,7 @@ Tiempo: ~20 minutos, una sola vez. Todo es gratuito.
    - Nombre: `matxura-simulator`.
    - Contraseña de la base de datos: genera una y guárdala. No hace falta pasármela.
    - **Region: Central EU (Frankfurt)** o West EU (París). Así los datos del alumnado se quedan en la UE.
-3. Abre **SQL Editor → New query**, pega el contenido de `supabase/schema.sql` y pulsa **Run**. Debe responder «Success». Después haz lo mismo con `supabase/baimenak.sql` y, por último, con `supabase/migrazioa-01.sql`.
+3. Abre **SQL Editor → New query**, pega el contenido de `supabase/schema.sql` y pulsa **Run**. Debe responder «Success». Después haz lo mismo con `supabase/baimenak.sql` y, después con `supabase/migrazioa-01.sql` y, por último, con `supabase/migrazioa-02.sql`.
 4. En **Authentication → Sign In / Providers → Email**:
    - **Desactiva «Confirm email»**: las cuentas de grupo no tienen buzón real.
    - **Desactiva «Allow new users to sign up»**: solo tú creas cuentas.
