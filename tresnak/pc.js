@@ -138,7 +138,7 @@ export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldat
         ${e.onak.map(t => `<li class="ondo">✅ ${esc(t)}</li>`).join('')}</ul></div>` : ''}
       <div class="pc-zerrenda">${KATEGORIAK.map(([k, l]) => `<section class="txartela pc-kat ${b[k] ? 'beteta' : ''}">
         <button class="pc-goiburua" data-ireki="${k}" aria-expanded="${irekita === k}">
-          <span><img src="irudiak/piezak/${k}.png" alt="" class="pieza-irudia" onerror="this.remove()">${l}</span><span>${b[k] ? `<b>${esc(b[k].name)}</b> · ${b[k].price} €` : '<i>Aukeratu…</i>'}</span></button>
+          <span><img src="irudiak/piezak/${k}.png" alt="" class="pieza-irudia" onerror="this.replaceWith(this.dataset.e)" data-e="${l.split(' ')[0]}">${l.replace(/^\S+\s/, '')}</span><span>${b[k] ? `<b>${esc(b[k].name)}</b> · ${b[k].price} €` : '<i>Aukeratu…</i>'}</span></button>
         ${irekita === k ? `<ul class="aukerak">${PC_CATALOG[k].map(p => { const { w, n } = abisuak(b, k, p); return `
           <li><button data-hartu="${esc(p.id)}" class="${w.length ? 'txarto' : ''} ${b[k]?.id === p.id ? 'hautatua' : ''}">
             <span><b>${esc(p.name)}</b><small>${esc(ezaugarriak(k, p))}</small>
