@@ -4,6 +4,9 @@ import { esc, deskargatu } from './tresnak/util.js';
 import { laguntzailea } from './tresnak/laguntzailea.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+// Cache-busting: index.html loads app.js?v=N; the same ?v= goes to every tool, so a deploy never mixes old and new modules.
+// shortcut: static imports (config, util, laguntzailea, pc-datuak) stay unversioned (≤10 min stale on GitHub Pages); version them if they start changing often.
+const V = new URL(import.meta.url).search;
 const $ = s => document.querySelector(s);
 const app = $('#app');
 const data = d => d ? new Date(d).toLocaleString('eu') : '—';
@@ -41,7 +44,7 @@ function epea(e) {
 const denbora = e => `<ol class="denbora">${[['esleitua', e.esleipen_data], ['lanean', e.lanean_data], ['entregatua', e.entrega_data], ['ebaluatua', e.ebaluazio_data]]
   .map(([s, d], i) => `<li class="${d ? 'eginda' : ''}${s === e.egoera ? ' orain' : ''}"><b>${i + 1}. ${EGOERA[s]}</b><small>${data(d)}</small></li>`).join('')}</ol>`;
 const sailkapenTaula = r => `<h2>🏆 Sailkapena</h2><table class="sailkapena"><tr><th>#</th><th>Taldea</th><th>Konponduta</th><th>Batez besteko nota</th></tr>
-  ${r.map((x, i) => `<tr${x.taldea === ni.izena ? ' class="gu"' : ''}><td>${['🥇', '🥈', '🥉'][i] ?? i + 1}</td><td>${esc(x.taldea)}</td><td>${x.konponduta}</td><td>${x.batez_bestekoa ?? '—'}</td></tr>`).join('')}</table>`;
+  ${r.map((x, i) => `<tr${x.taldea === ni.izena ? ' class="gu"' : ''}><td>${(+x.konponduta && ['🥇', '🥈', '🥉'][i]) || i + 1}</td><td>${esc(x.taldea)}</td><td>${x.konponduta}</td><td>${x.batez_bestekoa ?? '—'}</td></tr>`).join('')}</table>`;
 
 function mezua(testua, ona = false) {
   const m = $('#mezua');
@@ -566,12 +569,12 @@ function matxuraLeihoa(m, taldeak, zer, pcAukerak) {
 // Loaded on demand so login stays light.
 const TRESNAK = [
   ['🌐 Sare-simulagailua', 'Gailuak, kableak, IPak, VLANak eta WiFia; ping-arekin probatu. Diagrama logikoa eta fisikoa (gelak), PNG eta JSON.',
-    async (el, o) => (await import('./tresnak/sarea.js')).sarea(el, o)],
+    async (el, o) => (await import(`./tresnak/sarea.js${V}`)).sarea(el, o)],
   ['🖥️ PC muntaia', 'Bezero baten beharretarako PCa muntatu: bateragarritasuna, aurrekontua eta ebaluazioa, prezio eta denda-estekekin.',
-    async (el, o) => { const [p, r] = await Promise.all([import('./tresnak/pc.js'), sb.from('pc_bezeroak').select('*').then(ok)]);
+    async (el, o) => { const [p, r] = await Promise.all([import(`./tresnak/pc.js${V}`), sb.from('pc_bezeroak').select('*').then(ok)]);
       p.pc(el, { ...o, bezeroak: r.map(p.bezeroBihurtu) }); }],
   ['🛠️ Matxura praktika', 'Diagnostikoa urratsez urrats: 16 kasu, erabaki bakoitzaren azalpenarekin.',
-    async el => (await import('./tresnak/praktika.js')).praktika(el)],
+    async el => (await import(`./tresnak/praktika.js${V}`)).praktika(el)],
 ];
 // Catalogue PC-build matxurak → client preloaded in the builder.
 const PC_BEZEROAK = { 'KAT-031': 'cli-ofi-1', 'KAT-032': 'cli-stud-1', 'KAT-033': 'cli-edu-1', 'KAT-034': 'cli-cafe-1', 'KAT-035': 'cli-abuelo-1', 'KAT-036': 'cli-dev-1' };

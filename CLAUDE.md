@@ -27,6 +27,7 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 - Herramientas nativas dentro de la web: nada de iframes ni enlaces externos.
 - Modo ponytail **ultra**: el cambio más pequeño que resuelva la tarea entera, y terminar siempre diciendo qué se ha omitido y qué riesgos hay.
 - Commits terminados en `Co-Authored-By: Claude …`.
+- En cada despliegue, subir el `?v=` de `app.js` y `style.css` en `index.html` (si no, GitHub Pages sirve el código viejo hasta 10 min).
 
 ## Skills del proyecto
 - `bitakora`: añadir una entrada a `bitacora.md` al acabar cada tarea.
