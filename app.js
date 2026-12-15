@@ -536,7 +536,7 @@ function matxuraLeihoa(m, taldeak, zer, pcAukerak) {
     lanean(d, async () => {
       ok(await sb.from('esleipenak').delete().eq('id', e.id));
       // The status trigger only runs on insert/update: with no group left the ticket is open again.
-      if (m.esleipenak.length === 1 && m.egoera === 'esleitua') ok(await sb.from('matxurak').update({ egoera: 'berria' }).eq('id', m.id));
+      if (m.esleipenak.length === 1 && m.egoera !== 'berria') ok(await sb.from('matxurak').update({ egoera: 'berria' }).eq('id', m.id));
       mezua(`🗑️ ${m.id}: ${izena} taldearen esleipena kenduta`, true);
       await matxurak(m.id, true);
     });
