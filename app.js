@@ -219,7 +219,7 @@ async function esleipena(id) {
   if (n !== bista) return;
 
   app.innerHTML = `
-    <button class="atzera">← Atzera</button>
+    <button class="atzera">← Atzera</button> <button class="atzera" data-inprimatu title="Gorde PDF gisa edo inprimatu">🖨️ Inprimatu / PDF</button>
     ${denbora(e)}${epea(e)}
     <div class="xehetasuna"><div>
     <article class="txartela matxura-xehe">
@@ -257,6 +257,7 @@ async function esleipena(id) {
       <button class="nagusia">✅ Ebaluatu</button></form>` : ''}</div></div>`;
 
   app.querySelector('.atzera').onclick = () => ira ? entregak() : taldearenak();
+  app.querySelector('[data-inprimatu]').onclick = () => print();
   app.querySelectorAll('[data-tresna]').forEach(b => b.onclick = () => tresnaMatxuran(e, +b.dataset.tresna));
   // Open an attached topology read-only-ish in the simulator (a scratch copy: changes don't touch the delivery).
   app.querySelectorAll('[data-ikusi]').forEach(b => b.onclick = () => lanean(b.parentElement, async () => {
@@ -636,4 +637,12 @@ async function tresnaMatxuran(e, i) {
 }
 
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') saioa(); });
+// The helper cube reacts to the network simulator: a happy jump when ping works, a shake when it fails.
+document.addEventListener('ping', ev => {
+  const k = document.querySelector('.kubo-botoia .kuboa');
+  if (!k) return;
+  k.classList.remove('poza', 'tristea'); void k.offsetWidth; // restart the animation on every ping
+  k.classList.add(ev.detail.ok ? 'poza' : 'tristea');
+  k.addEventListener('animationend', () => k.classList.remove('poza', 'tristea'), { once: true });
+});
 hasi().catch(e => console.error(e));

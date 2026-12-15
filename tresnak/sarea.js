@@ -481,8 +481,8 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
       const [, w, h] = OBJEKTUAK[d.obj];
       S.zonak.push({ id: 'z' + Date.now(), mota: d.obj, izena: izena.slice(0, 30), x: Math.round(ik.x + ik.w * .3), y: Math.round(ik.y + ik.h * .3), w, h }); marraztu();
     }
-    if ('ping' in d) { const r = ping(S, $('[data-p1]').value, $('[data-p2]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) animatu(r.bidea); }
-    if ('egiaztatu' in d) { const r = egiaztapena(S); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); }
+    if ('ping' in d) { const r = ping(S, $('[data-p1]').value, $('[data-p2]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) animatu(r.bidea); el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
+    if ('egiaztatu' in d) { const r = egiaztapena(S); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
     if ('garbitu' in d && confirm('Diagrama osoa ezabatu?')) { S = { n: 0, gailuak: [], loturak: [], zonak: [] }; hautatua = null; marraztu(); konfigMarraztu(); }
     if ('json' in d) deskargatu(jsonBlob(), 'sarea.json');
     if ('png' in d) deskargatu(await pngBlob(), `sarea-${ikuspegia}.png`);

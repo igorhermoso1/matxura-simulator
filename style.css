@@ -344,3 +344,16 @@ small.kritikoa, li.kritikoa { color: var(--red-2); } small.abisua, li.abisua { c
 .aukerak { display: grid; gap: .2rem; }
 .pieza-irudia { width: 40px; height: 40px; object-fit: contain; vertical-align: middle; margin-right: .45rem; }
 .sim-goia [data-fis] button { padding: .35rem .55rem; }
+.kubo-botoia .kuboa.poza { animation: kubo-kolorea .9s steps(6, jump-none) 1, saltoa .45s ease-in-out 2; }
+.kubo-botoia .kuboa.tristea { animation: dardara .12s linear 5; filter: grayscale(.6) drop-shadow(0 0 6px var(--red)); }
+@keyframes dardara { 25% { transform: translateX(-5px) rotate(-6deg); } 75% { transform: translateX(5px) rotate(6deg); } }
+
+/* ---------- Print: a clean delivery/teacher page to save as PDF ---------- */
+@media print {
+  body > header, #nab, #mezua, .kubo-laguntza, .atzera, .tresna-botoiak, .botoiak, input[type="file"], #eb button, dialog, .goiburu-ekintzak { display: none !important; }
+  body { background: #fff; } main { max-width: none; padding: 0; }
+  .txartela, table, .orri-goiburua { box-shadow: none !important; break-inside: avoid; }
+  .orri-goiburua { background: none !important; color: #000; border-bottom: 3px solid #003082; } .orri-goiburua h1, .orri-goiburua p, .orri-goiburua b { color: #000; }
+  .xehetasuna { display: block; } textarea { border: 0; resize: none; height: auto; field-sizing: content; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .75em; word-break: break-all; }
+}
