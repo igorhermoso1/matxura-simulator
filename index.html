@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Matxura Simulator · Harrobia</title>
   <link rel="icon" href="irudiak/menua.png">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <!-- Bump ?v= on every deploy (style.css too), so browsers never keep an old app.js for 10 min. -->
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </head>
 <body>
+  <!-- Animated ikastola (Google Flow, 6 s loop). Behind the login and each portal's home page; the poster is its still frame. -->
+  <div id="atzealdea" aria-hidden="true"><video src="bideoak/ikastola.mp4" poster="irudiak/img/ikastola.webp" autoplay muted loop playsinline disablepictureinpicture></video></div>
   <header>
     <img src="irudiak/harrobia-logo.jpg" alt="Harrobia Ikastola" class="logo">
     <strong class="izena"><span class="kuboa biraka" aria-hidden="true"></span> Matxura Simulator</strong>

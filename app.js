@@ -14,7 +14,8 @@ const BUCKET = sb.storage.from('entregak');
 let ni = null; // my profile: { id, rola, izena }
 let bista = 0; // bumps on every view load, so a slow older view can't overwrite a newer one
 
-const EGOERA = { berria: 'Berria', esleitua: 'Esleitua', lanean: 'Lanean', entregatua: 'Entregatua', ebaluatua: 'Ebaluatua', konponduta: 'Konponduta' };
+const EGOERA = { berria: 'Berria', esleitua: 'Esleitua', lanean: 'Lanean', entregatua: 'Entregatua', ebaluatua: 'Ebaluatua', konponduta: 'Konponduta',
+  irekita: 'Irekita', zain: 'Zain', itxita: 'Itxita' };
 const KATEGORIA = { hardware: 'Hardwarea', 'so-instalazioa': 'SE instalazioa', 'active-directory': 'Active Directory',
   'bitlocker-zifratzea': 'BitLocker / zifratzea', malware: 'Malwarea', sareak: 'Sareak', 'diagrama-logikoa': 'Diagrama logikoa' };
 // What the group should do next, per state: shown on every card so nobody wonders what comes now.
@@ -89,7 +90,7 @@ async function hasi() {
   fitxak = {
     taldea: [['Gure matxurak', taldearenak], ['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
     bezeroa: [['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
-    irakaslea: [['Entregak', entregak], ['Matxurak', matxurak], ['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
+    irakaslea: [['Entregak', entregak], ['Matxurak', matxurak], ['🏫 Intzidentziak', intzidentziak], ['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
   }[ni.rola];
   $('#nab').innerHTML = fitxak.map(([t], i) => `<button data-i="${i}">${t}</button>`).join('') +
     `<button id="gida-btn" title="Urratsez urratseko gida">❔ Gida</button><span class="ni">${esc(ni.izena)}</span><button id="irten">Irten</button>`;
@@ -417,6 +418,90 @@ async function entregak(argi) {
   nabarmendu(argi && `tr[data-id="${argi}"]`);
 }
 // CSV for Excel in Spanish/Basque locale: «;» separator, decimal comma, BOM so accents survive.
+// ---------- Intzidentziak: real IT incidents of the ikastola (Google Form → Apps Script → here). Teachers only. ----------
+const LEHENTASUNA = { larria: '🔴 Larria', altua: '🟠 Altua', normala: '🔵 Normala', baxua: '⚪ Baxua' };
+const IZ_EGOERAK = ['berria', 'irekita', 'zain', 'konponduta', 'itxita'];
+async function intzidentziak(argi) {
+  const n = ++bista; fitxaAktiboa('🏫 Intzidentziak');
+  const [zer, irakasleak, { KOKAPENAK, solairua, csvErrenkadak }] = await Promise.all([
+    sb.from('intzidentziak').select('*').order('jasota', { ascending: false }).then(ok),
+    sb.from('profilak').select('id, izena').eq('rola', 'irakaslea').order('izena').then(ok),
+    import(`./tresnak/intzidentziak.js${V}`)]);
+  if (n !== bista) return;
+  const izena = id => irakasleak.find(i => i.id === id)?.izena ?? '—';
+  const zenbat = egoerak => zer.filter(z => egoerak.includes(z.egoera)).length;
+  const solairuak = [...new Set(zer.map(z => solairua(z.kokapena) ?? '?'))].sort();
+  app.innerHTML = goiburua('🏫 Intzidentziak', 'Ikastolako benetako matxurak, lankideek Google Formularioarekin bidaliak. Ikasleek ez dituzte ikusten.',
+    `<div class="goiburu-ekintzak"><label class="botoia" title="Formularioaren kalkulu-orria: Fitxategia → Deskargatu → CSV">📥 Inportatu CSVa (historikoa)
+      <input type="file" accept=".csv,text/csv" data-iz-csv hidden></label></div>`) +
+    zenbakiak([[zenbat(['berria']), 'Berriak', 'gorria'], [zenbat(['irekita', 'zain']), 'Irekita edo zain', 'horia'],
+      [zenbat(['konponduta', 'itxita']), 'Konponduta edo itxita', 'berdea'], [zer.filter(z => z.lehentasuna === 'larria' && !['konponduta', 'itxita'].includes(z.egoera)).length, '🔴 Larriak irekita']]) + `
+    <form class="iragazkiak" id="iz-ir">
+      <label>Egoera <select name="egoera"><option value="irekiak">Irekiak (berria, irekita, zain)</option><option value="">Guztiak</option>
+        ${IZ_EGOERAK.map(e => `<option value="${e}">${EGOERA[e]}</option>`).join('')}</select></label>
+      <label>Lehentasuna <select name="lehentasuna"><option value="">Guztiak</option>${Object.entries(LEHENTASUNA).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+      <label>Solairua <select name="solairua"><option value="">Guztiak</option>${solairuak.map(s => `<option value="${s}">${s === '?' ? 'Besterik' : s + '. solairua'}</option>`).join('')}</select></label>
+      <label>Bilatu <input name="bilatu" type="search" placeholder="gela, testua, posta…"></label>
+    </form><div id="iz-zerrenda"></div>
+    <datalist id="kokapenak">${KOKAPENAK.map(k => `<option value="${esc(k)}">`).join('')}</datalist>`;
+  const ir = $('#iz-ir');
+  // Open ones first, by priority, then newest.
+  const ordena = z => (['konponduta', 'itxita'].includes(z.egoera) ? 10 : 0) + Object.keys(LEHENTASUNA).indexOf(z.lehentasuna);
+  const marraztu = () => {
+    const f = Object.fromEntries(new FormData(ir)), b = f.bilatu.trim().toLowerCase();
+    const ikusi = zer.filter(z => (f.egoera === 'irekiak' ? ['berria', 'irekita', 'zain'].includes(z.egoera) : !f.egoera || z.egoera === f.egoera)
+      && (!f.lehentasuna || z.lehentasuna === f.lehentasuna) && (!f.solairua || (solairua(z.kokapena) ?? '?') === f.solairua)
+      && (!b || `${z.kokapena} ${z.deskribapena} ${z.posta} ${z.txostena}`.toLowerCase().includes(b)))
+      .sort((x, y) => ordena(x) - ordena(y) || y.jasota.localeCompare(x.jasota));
+    $('#iz-zerrenda').innerHTML = ikusi.length ? `<table><tr><th>Jasota</th><th>Kokapena</th><th>Arazoa</th><th>Lehentasuna</th><th>Egoera</th><th>Arduraduna</th></tr>
+      ${ikusi.map(z => `<tr data-iz="${z.id}" class="klik"><td>${data(z.jasota)}</td><td>${esc(z.kokapena || '—')}</td>
+        <td>${esc(z.deskribapena.length > 90 ? z.deskribapena.slice(0, 90) + '…' : z.deskribapena)}${z.eranskina ? ' 📎' : ''}<br><small>${esc(z.posta)}</small></td>
+        <td><span class="lehentasuna ${z.lehentasuna}">${LEHENTASUNA[z.lehentasuna]}</span></td><td>${egoera(z.egoera)}</td><td>${esc(izena(z.arduraduna))}</td></tr>`).join('')}</table>`
+      : hutsik(zer.length ? 'Ez dago intzidentziarik iragazki hauekin.' : `Oraindik ez dago intzidentziarik. Formularioa lotzeko, jarraitu <code>apps-script/intzidentziak.gs</code> fitxategiko urratsak,
+         edo inportatu kalkulu-orriaren CSVa.`);
+    $('#iz-zerrenda').querySelectorAll('[data-iz]').forEach(r => r.onclick = () => leihoa(zer.find(z => String(z.id) === r.dataset.iz)));
+  };
+  ir.oninput = marraztu;
+  ir.onsubmit = ev => ev.preventDefault();
+  marraztu();
+
+  const leihoa = z => {
+    const d = $('#leihoa');
+    d.innerHTML = `<header><h2>🏫 #${z.id} · ${esc(z.kokapena || 'Kokapenik gabe')}</h2><button data-x aria-label="Itxi">✕</button></header>
+      <p class="laguntza">${egoera(z.egoera)} · <span class="lehentasuna ${z.lehentasuna}">${LEHENTASUNA[z.lehentasuna]}</span> · 📅 ${data(z.jasota)}
+        · ✉️ ${z.posta ? `<a href="mailto:${esc(z.posta)}?subject=${encodeURIComponent('Intzidentzia #' + z.id)}">${esc(z.posta)}</a>` : '—'}
+        ${z.itxiera_data ? ` · ✅ itxita ${data(z.itxiera_data)}` : ''}</p>
+      <h3>Lankidearen mezua</h3><p class="testua">${esc(z.deskribapena)}</p>
+      ${z.eranskina ? `<p>${z.eranskina.split(/\s+/).map((u, i) => /^https:\/\/drive\.google\.com\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">📎 Eranskina ${i + 1} (Drive)</a>` : '').join(' · ')}</p>` : ''}
+      <form id="iz-f" class="aukerak">
+        <label>Egoera <select name="egoera">${IZ_EGOERAK.map(e => `<option value="${e}" ${e === z.egoera ? 'selected' : ''}>${EGOERA[e]}</option>`).join('')}</select></label>
+        <label>Lehentasuna <select name="lehentasuna">${Object.entries(LEHENTASUNA).map(([k, t]) => `<option value="${k}" ${k === z.lehentasuna ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>Arduraduna <select name="arduraduna"><option value="">—</option>${irakasleak.map(i => `<option value="${i.id}" ${i.id === z.arduraduna ? 'selected' : ''}>${esc(i.izena)}</option>`).join('')}</select></label>
+        <label>Kokapena <input name="kokapena" list="kokapenak" maxlength="120" value="${esc(z.kokapena)}"></label>
+        <label>Ohar teknikoak (diagnostikoa, zer egin den) <textarea name="ohar_teknikoak" rows="4" maxlength="5000">${esc(z.ohar_teknikoak)}</textarea></label>
+        <label>Txostena (konponbidea, lankideari esateko) <textarea name="txostena" rows="4" maxlength="5000">${esc(z.txostena)}</textarea></label>
+        <button class="nagusia">💾 Gorde</button></form>`;
+    d.querySelector('[data-x]').onclick = () => d.close();
+    d.querySelector('#iz-f').onsubmit = ev => {
+      ev.preventDefault();
+      const f = Object.fromEntries(new FormData(ev.target));
+      lanean(d, async () => {
+        ok(await sb.from('intzidentziak').update({ ...f, arduraduna: f.arduraduna || null, kokapena: f.kokapena.trim() }).eq('id', z.id));
+        d.close(); mezua(`🏫 #${z.id} gordeta`, true);
+        await intzidentziak(z.id);
+      });
+    };
+    if (!d.open) d.showModal();
+  };
+  app.querySelector('[data-iz-csv]').onchange = ev => lanean(ev.target.closest('label'), async () => {
+    const errenkadak = csvErrenkadak(await ev.target.files[0].text());
+    const berriak = errenkadak.length ? ok(await sb.from('intzidentziak').upsert(errenkadak, { onConflict: 'form_id', ignoreDuplicates: true }).select('id')) : [];
+    mezua(`📥 ${errenkadak.length} errenkada irakurrita: ${berriak.length} berri, ${errenkadak.length - berriak.length} lehendik zeuden.`, true);
+    await intzidentziak();
+  });
+  if (argi != null) nabarmendu(`tr[data-iz="${argi}"]`);
+}
+
 function notakCsv(zer) {
   // A cell starting with = + - @ would run as a formula in Excel: prefix it with '.
   const g = v => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`, d = v => v ? new Date(v).toLocaleString('eu') : '';

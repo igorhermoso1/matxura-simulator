@@ -359,10 +359,30 @@ small.kritikoa, li.kritikoa { color: var(--red-2); } small.abisua, li.abisua { c
 }
 
 /* ---------- Ikastola pixel-art background: login and each portal's home page ---------- */
-/* Home pages fade the photo into the page colour so tables stay readable; the login shows it whole. */
-body:has(main .hasiera) { background: linear-gradient(#f2f6fa80, #f2f6fae6 45%, var(--bg) 80%), url("irudiak/img/ikastola.webp") center top / cover fixed; }
-body:has(.saioa) { background: linear-gradient(#00225e22, #00225e66), url("irudiak/img/ikastola.webp") center / cover fixed; }
-body:has(main .hasiera) .orri-goiburua { backdrop-filter: blur(2px); }
+/* One fixed layer under everything. The login (and the loading screen before it) shows the video whole under a navy veil;
+   home pages fade it into the page colour so tables stay readable. Hidden elsewhere, so the browser stops decoding it. */
+#atzealdea { display: none; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--navy-2) url("irudiak/img/ikastola.webp") center / cover; }
+#atzealdea video { width: 100%; height: 100%; object-fit: cover; display: block; }
+#atzealdea::after { content: ""; position: absolute; inset: 0; }
+body:has(.saioa, main > .kargatzen, main .hasiera) #atzealdea { display: block; }
+body:has(.saioa, main > .kargatzen) #atzealdea::after { background: radial-gradient(ellipse at 50% 40%, #00225e10 30%, #00225e99 100%), linear-gradient(transparent 60%, #00225ecc); }
+body:has(main .hasiera) #atzealdea::after { background: linear-gradient(#f2f6fa59, #f2f6fad9 38vh, var(--bg) 70vh); }
+body:has(.saioa, main .hasiera) { background: transparent; }
+/* Glass cards over the moving picture, in the Harrobia colours */
+body:has(.saioa) .saioa { background: #ffffffe0; backdrop-filter: blur(10px) saturate(1.2); box-shadow: 0 20px 60px #00225e66, 0 0 0 1px #ffffff80; }
+body:has(main > .kargatzen) .kargatzen { color: #fff; text-shadow: 0 2px 8px #00225e; }
+body:has(main .hasiera) .orri-goiburua { backdrop-filter: blur(6px); box-shadow: 0 12px 40px #00225e40; }
+@media (prefers-reduced-motion: reduce) { #atzealdea video { display: none; } } /* the still poster stays */
+@media print { #atzealdea { display: none !important; } }
+
+/* Real incidents: priority chips, extra states, filter bar */
+.lehentasuna { display: inline-block; padding: .05rem .6rem; border-radius: 99px; font-size: .8rem; font-weight: 700; white-space: nowrap; background: var(--sky-2); color: var(--navy); }
+.lehentasuna.larria { background: var(--red); color: #fff; } .lehentasuna.altua { background: #FFE3E8; color: #A0102A; }
+.lehentasuna.baxua { background: #EEF1F5; color: var(--muted); }
+.egoera.irekita { background: var(--warn-bg); color: var(--warn); } .egoera.zain { background: #EDE7FF; color: #4B2BA8; }
+.egoera.itxita { background: #EEF1F5; color: var(--muted); }
+.iragazkiak { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1rem 0; }
+.iragazkiak label { flex: 1 1 160px; }
 
 /* Member cards: photo, name, job title, other */
 .kidea .argazkia { align-self: center; display: grid; justify-items: center; cursor: pointer; }

@@ -21,6 +21,7 @@ await db.exec(`
 await db.exec(readFileSync(new URL('../supabase/schema.sql', import.meta.url), 'utf8'));
 await db.exec(readFileSync(new URL('../supabase/migrazioa-01.sql', import.meta.url), 'utf8'));
 await db.exec(readFileSync(new URL('../supabase/migrazioa-02.sql', import.meta.url), 'utf8'));
+await db.exec(readFileSync(new URL('../supabase/migrazioa-03.sql', import.meta.url), 'utf8'));
 await db.exec(`
   grant usage on schema public, auth, storage to authenticated;
   grant all on all tables in schema public, storage to authenticated;
@@ -129,5 +130,27 @@ await huts(t1, `insert into ezarpenak values ('sailkapena', 'true')`);
 await gisa(ira, `insert into ezarpenak values ('sailkapena', 'true')`);
 const sk = await gisa(t2, `select * from sailkapena()`);
 assert.deepEqual(sk.map(r => [r.taldea, +r.konponduta, r.batez_bestekoa]), [['T1', 2, '7.25'], ['T2', 0, null]]);
+
+// migrazioa-03: real incidents. The Form's Apps Script calls the function as anon with the secret token; only teachers read.
+await db.exec('grant usage on schema public to anon');
+const tokena = (await db.query(`select balioa from sekretuak`)).rows[0].balioa;
+async function anonGisa(sql, params = []) {
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;`);
+  try { return (await db.query(sql, params)).rows; } finally { await db.exec('reset role'); }
+}
+const jaso = `select intzidentzia_jaso($1, 'irakaslea@harrobia.net', '4 SOLAIRUA - GELA 401', 'Proiektoreak ez du irudirik', null, '1800000000|irakaslea@harrobia.net', now())`;
+await assert.rejects(() => anonGisa(jaso, ['okerra']));
+await anonGisa(jaso, [tokena]);
+await anonGisa(jaso, [tokena]); // same answer twice (retry or CSV import): still one row
+await assert.rejects(() => anonGisa(`select * from intzidentziak`));
+await assert.rejects(() => anonGisa(`select * from sekretuak`));
+assert.equal((await gisa(t1, `select * from intzidentziak`)).length, 0);
+assert.equal((await gisa(t1, `select * from sekretuak`)).length, 0);
+await huts(t1, `insert into intzidentziak (deskribapena) values ('x')`);
+assert.equal((await gisa(ira, `select * from intzidentziak`)).length, 1);
+await gisa(ira, `update intzidentziak set egoera = 'konponduta', txostena = 'Lanpara aldatuta'`);
+assert.ok((await gisa(ira, `select itxiera_data from intzidentziak`))[0].itxiera_data);
+await gisa(ira, `update intzidentziak set egoera = 'irekita'`);
+assert.equal((await gisa(ira, `select itxiera_data from intzidentziak`))[0].itxiera_data, null);
 
 console.log('RLS ok');

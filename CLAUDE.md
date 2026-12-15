@@ -11,12 +11,14 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 
 ## Ficheros clave
 - `index.html`, `app.js` (los tres portales), `style.css`, `config.js` (clave pública *publishable*).
-- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql`, `supabase/migrazioa-02.sql` (en este orden): esquema, RLS y triggers.
+- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql`, `supabase/migrazioa-02.sql`, `supabase/migrazioa-03.sql` (en este orden): esquema, RLS y triggers.
 - `tresnak/`: herramientas nativas que se cargan con `import()`:
   - `sarea.js`: simulador de red estilo draw.io;
   - `pc.js`: PC muntaia;
   - `praktika.js`: práctica de averías;
   - `laguntzailea.js`: el cubo de ayuda (preguntas frecuentes, sin IA).
+  - `intzidentziak.js`: lista de ubicaciones del Google Form e importación CSV de incidencias reales.
+- `apps-script/intzidentziak.gs`: script del Google Form «Intzidentzia INFORMATIKOA» que envía cada respuesta al panel «🏫 Intzidentziak» (el token secreto NO se sube).
 - `proba/`: `npm test` (RLS, sarea, pc, laguntzailea).
 - `katalogoa.json`: **local, en .gitignore** (contiene las soluciones). El profesor lo importa desde «Matxurak».
 

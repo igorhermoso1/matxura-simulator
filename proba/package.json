@@ -1,6 +1,6 @@
 {
   "private": true,
   "type": "module",
-  "scripts": { "test": "node rls.test.mjs && node sarea.test.mjs && node pc.test.mjs && node laguntzailea.test.mjs" },
+  "scripts": { "test": "node rls.test.mjs && node sarea.test.mjs && node pc.test.mjs && node laguntzailea.test.mjs && node intzidentziak.test.mjs" },
   "devDependencies": { "@electric-sql/pglite": "^0.3.0" }
 }
