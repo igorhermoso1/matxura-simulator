@@ -10,16 +10,14 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 - MCP de Supabase en `.mcp.json`, solo lectura, con OAuth: `/mcp` → supabase → Authenticate.
 
 ## Ficheros clave
-- `index.html`, `app.js` (los tres portales), `style.css`, `config.js` (clave pública *publishable*).
-- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql`, `supabase/migrazioa-02.sql`, `supabase/migrazioa-03.sql` (en este orden): esquema, RLS y triggers.
+- `index.html`, `app.js` (los tres portales), `style.css` (diseño nuevo según `DESIGN.md`), `style-zaharra.css` (diseño anterior: para volver, cambiar `style.css` por `style-zaharra.css` en `index.html`), `config.js` (clave pública *publishable*).
+- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql`, `supabase/migrazioa-02.sql`, `supabase/migrazioa-03.sql`, `supabase/migrazioa-04.sql` (en este orden): esquema, RLS y triggers. La 04 borra lo de la 03 (incidencias reales, descartadas) y añade la mesa de ayuda de los grupos: prioridad, responsable, caritas de calidad, prestigio y empresa (`enpresak`).
 - `tresnak/`: herramientas nativas que se cargan con `import()`:
   - `sarea.js`: simulador de red estilo draw.io;
   - `pc.js`: PC muntaia;
   - `praktika.js`: práctica de averías;
   - `laguntzailea.js`: el cubo de ayuda (preguntas frecuentes, sin IA).
-  - `intzidentziak.js`: lista de ubicaciones del Google Form e importación CSV de incidencias reales.
-- `apps-script/intzidentziak.gs`: script del Google Form «Intzidentzia INFORMATIKOA» que envía cada respuesta al panel «🏫 Intzidentziak» (el token secreto NO se sube).
-- `proba/`: `npm test` (RLS, sarea, pc, laguntzailea, intzidentziak).
+- `proba/`: `npm test` (RLS, sarea + planoa, pc + faktura, laguntzailea).
 - `katalogoa.json`: **local, en .gitignore** (contiene las soluciones). El profesor lo importa desde «Matxurak».
 
 ## Normas
@@ -36,3 +34,5 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 - `donde-estamos` (global): repaso del estado. Al abrir sesión, el hook `~/.claude/hooks/egoera.mjs` ya muestra las últimas entradas.
 - `design-md` (global): sacar el sistema de diseño de una web de referencia a `DESIGN.md` y adaptarlo a Harrobia.
 - `matxura-berria`: añadir una matxura a `katalogoa.json`.
+- `migrazioa-berria`: cambio de base de datos (SQL + test PGlite + el usuario lo ejecuta + comprobar con el MCP).
+- `argitaratu`: publicar (tests, `?v=`, revisar secretos, push, comprobar la web).

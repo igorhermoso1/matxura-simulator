@@ -60,3 +60,10 @@ for (const k of Object.keys(TXANTILOIAK)) assert.ok(txantiloia(k).some(z => z.mo
 const pz = garbitu({ gailuak: [{ mota: 'pc' }], zonak: [{ mota: 'atea', x: 1, y: 2, w: 90, h: 16 }, { mota: '<script>', izena: 'x' }] }).zonak;
 assert.deepEqual(pz.map(z => z.mota), ['atea', 'gela']);
 console.log('sarea+ ok');
+
+// Imported floor plan: only inline raster images survive the sanitizer.
+const png = 'data:image/png;base64,iVBORw0KGgo=';
+assert.equal(garbitu({ planoa: { src: png, w: 1200, h: 800 } }).planoa.src, png);
+assert.equal(garbitu({ planoa: { src: 'https://gaiztoa.eus/x.png' } }).planoa, undefined);
+assert.equal(garbitu({ planoa: { src: 'data:image/svg+xml;base64,PHN2Zz4=' } }).planoa, undefined);
+console.log('planoa ok');

@@ -1,0 +1,391 @@
+/* Matxura Simulator · Harrobia identity: navy #003082, sky #98D8E8, red #E8183A, white; the red cube is the mascot. */
+:root {
+  --navy: #003082; --navy-2: #00225E; --sky: #98D8E8; --sky-2: #E6F6FA; --red: #E8183A; --red-2: #B3102B;
+  --ink: #0F1E3D; --muted: #56647D; --line: #DCE4EE; --bg: #F2F6FA; --ok: #127A3A; --ok-bg: #DDF5E4; --warn: #8A5A00; --warn-bg: #FFF1CC;
+  --r: 14px; --shadow: 0 1px 2px #0f1e3d14, 0 6px 20px #0f1e3d12;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink); background: var(--bg); min-height: 100vh; }
+
+/* ---------- Header & nav ---------- */
+header { position: sticky; top: 0; z-index: 999; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem;
+  padding: .6rem 1.25rem; background: linear-gradient(100deg, var(--navy-2), var(--navy) 60%, #0A47B0); color: #fff;
+  box-shadow: 0 4px 0 var(--red), 0 8px 24px #00225e40; }
+.logo { height: 40px; padding: 4px 8px; background: #fff; border-radius: 10px; }
+.izena { display: flex; align-items: center; gap: .5rem; font-size: 1.2rem; letter-spacing: .2px; }
+.izena .kuboa { width: 38px; height: 38px; filter: drop-shadow(0 2px 3px #0006); }
+.izena .kuboa.biraka { animation-duration: 2.4s; }
+.izena:hover .kuboa { animation: kubo-biraka .9s steps(6, jump-none) infinite; }
+nav { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+nav button { background: transparent; border-color: transparent; color: #fff; padding: .45rem .85rem; }
+nav button:hover, nav button:focus-visible { background: #ffffff22; color: #fff; }
+nav button[aria-current="page"] { background: #fff; color: var(--navy); box-shadow: inset 0 -3px 0 var(--red); }
+nav .ni { font-weight: 600; margin: 0 .25rem 0 .75rem; padding: .25rem .7rem; border-radius: 99px; background: #ffffff1f; font-size: .9rem; }
+#irten { border-color: #ffffff55; }
+
+main { max-width: 1280px; margin: 1.75rem auto 4rem; padding: 0 1.25rem; }
+h1, h2, h3 { color: var(--navy); line-height: 1.2; letter-spacing: -.2px; }
+h1 { font-size: clamp(1.5rem, 2.6vw, 2rem); margin: .2rem 0 1rem; }
+h1 small { font-size: .55em; color: var(--muted); font-weight: 500; }
+h2 { font-size: 1.25rem; }
+a { color: var(--navy); }
+
+/* ---------- Controls ---------- */
+button, .botoia { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 2px solid var(--navy); border-radius: 10px; background: #fff;
+  color: var(--navy); cursor: pointer; transition: background .15s, transform .1s, box-shadow .15s; display: inline-flex; align-items: center; gap: .35rem; }
+button:hover, .botoia:hover { background: var(--sky-2); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+button.nagusia { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 3px 0 var(--red-2); }
+button.nagusia:hover { background: var(--red-2); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+label { display: block; margin-bottom: .9rem; font-weight: 600; }
+input:not([type=checkbox]):not([type=file]), textarea, select { display: block; width: 100%; margin-top: .3rem; padding: .55rem .7rem; font: inherit;
+  color: var(--ink); background: #fff; border: 1.5px solid #B8C5D8; border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px #98d8e888; }
+textarea[readonly] { background: var(--bg); }
+code { background: var(--sky-2); padding: .05rem .35rem; border-radius: 5px; font-size: .9em; }
+
+/* ---------- Cards, lists, tables ---------- */
+.txartela { display: block; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 1.25rem 1.4rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+.sareta { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
+.matxura, .tresna-txartela, .bezero-txartela { text-align: left; display: flex; flex-direction: column; align-items: stretch; gap: .35rem;
+  border: 1px solid var(--line); border-top: 4px solid var(--navy); color: var(--ink); font-weight: 400; }
+.matxura:hover, .tresna-txartela:hover, .bezero-txartela:hover { background: #fff; border-top-color: var(--red); transform: translateY(-2px); box-shadow: 0 10px 28px #0f1e3d22; }
+.matxura strong, .tresna-txartela strong, .bezero-txartela strong { color: var(--navy); font-size: 1.05rem; }
+.matxura small, .tresna-txartela small, .bezero-txartela small { color: var(--muted); }
+.tresna-txartela strong { font-size: 1.25rem; }
+.avatarra { font-size: 2.2rem; line-height: 1; }
+.egoera { display: inline-block; padding: .05rem .65rem; border-radius: 99px; font-size: .8rem; font-weight: 700; background: var(--sky-2); color: var(--navy); }
+.egoera.berria, .egoera.esleitua { background: #FFE3E8; color: #A0102A; }
+.egoera.lanean { background: var(--warn-bg); color: var(--warn); }
+.egoera.entregatua { background: var(--navy); color: #fff; }
+.egoera.ebaluatua, .egoera.konponduta { background: var(--ok-bg); color: var(--ok); }
+.nota { float: right; color: #fff; background: var(--red); border-radius: 8px; padding: 0 .5rem; }
+blockquote { margin: 1rem 0; padding: .85rem 1.1rem; border-left: 4px solid var(--red); background: var(--bg); border-radius: 0 10px 10px 0; }
+.oharra { background: var(--sky-2); border: 1px solid var(--sky); border-radius: 10px; padding: .8rem 1rem; }
+.botoiak { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.atzera { margin-bottom: 1rem; border-color: transparent; padding-left: .4rem; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); }
+th { background: var(--navy); color: #fff; text-align: left; font-weight: 600; }
+th, td { padding: .6rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+tr:nth-child(even) td { background: #FAFCFE; }
+td select { min-width: 110px; margin: 0; }
+tr.klik { cursor: pointer; }
+tr.klik:hover td { background: var(--sky-2); }
+summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+pre { white-space: pre-wrap; }
+.fitxategiak { padding-left: 1.1rem; }
+.fitxategiak li { margin-bottom: .5rem; }
+.fitxategiak img { display: block; max-width: min(100%, 360px); margin-top: .35rem; border: 1px solid var(--line); border-radius: 10px; }
+.fitxategiak button { margin-left: .5rem; padding: .2rem .6rem; font-size: .85rem; }
+
+/* ---------- Login ---------- */
+.saioa { max-width: 420px; margin: 3rem auto; border-top: 6px solid var(--red); text-align: left; }
+.saioa .maskota { display: block; width: 84px; margin: -.5rem auto .25rem; filter: drop-shadow(0 6px 10px #e8183a55); animation: saltoa 2.4s ease-in-out infinite; }
+.saioa h1 { text-align: center; margin-bottom: .2rem; }
+.saioa .leloa { text-align: center; color: var(--muted); margin: 0 0 1.25rem; }
+.saioa button.nagusia { width: 100%; justify-content: center; padding: .7rem; }
+@keyframes saltoa { 50% { transform: translateY(-6px) rotate(-3deg); } }
+
+/* ---------- Feedback & guidance ---------- */
+#mezua { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); margin: 0; padding: .8rem 1.3rem; max-width: 90vw;
+  border-radius: 12px; background: var(--red); color: #fff; font-weight: 600; box-shadow: 0 10px 30px #0005; z-index: 20; }
+#mezua.ona { background: var(--navy); }
+.lanean { opacity: .6; cursor: progress; }
+@keyframes aldatua { from { background: #FFF3B0; } to { background: transparent; } }
+.aldatua, .aldatua td { animation: aldatua 3s ease-out; outline: 3px solid var(--sky); }
+.laguntza { color: var(--muted); }
+.hutsik { background: #fff; border: 2px dashed var(--sky); border-radius: var(--r); padding: 1.75rem; text-align: center; line-height: 2.2; }
+.hurrengoa { color: var(--navy); font-weight: 600; }
+.urratsak { font-size: .9rem; color: var(--muted); }
+.urratsak .orain { color: #fff; background: var(--red); border-radius: 99px; padding: .1rem .6rem; font-weight: 700; }
+.tresna-barra { display: flex; flex-wrap: wrap; gap: .75rem; align-items: stretch; margin-bottom: 1rem; }
+.tresna-barra > .txartela { margin: 0; flex: 1 1 300px; }
+.tresna-botoiak { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 1rem 0 0; padding: .8rem 1rem; background: var(--sky-2); border-radius: 12px; }
+.tresna-botoiak small { flex-basis: 100%; color: var(--muted); }
+#gida { position: fixed; inset: auto 1rem 1rem auto; max-width: 430px; margin: 0; border: 0; border-top: 5px solid var(--red); border-radius: 16px;
+  padding: 1.1rem 1.3rem 1rem 4.6rem; box-shadow: 0 16px 40px #0f1e3d55; z-index: 21; background: #fff; }
+#gida > .kuboa { position: absolute; left: .9rem; top: 1rem; width: 48px; height: 48px; }
+#gida p { margin-top: 0; }
+
+/* ---------- Harrobia cube sprite (6×3: spin, colour change, pulse), as in the webguneak sites ---------- */
+.kuboa { display: inline-block; flex: none; width: 56px; height: 56px; vertical-align: middle;
+  background: url(irudiak/img/asistente-sprite.webp) 0 0 / 600% 300% no-repeat; }
+.kuboa.biraka { animation: kubo-biraka 1.4s steps(6, jump-none) infinite; }
+.kuboa.hasiera, .kuboa.kolorea { animation: kubo-kolorea .9s steps(6, jump-none) 1 both; }
+.kuboa.taupada { animation: kubo-taupada .7s steps(6, jump-none) infinite; }
+@keyframes kubo-biraka { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@keyframes kubo-kolorea { from { background-position: 100% 50%; } to { background-position: 0 50%; } }
+@keyframes kubo-taupada { from { background-position: 0 100%; } to { background-position: 100% 100%; } }
+.kargatzen { display: flex; align-items: center; gap: .75rem; justify-content: center; margin-top: 4rem; color: var(--muted); font-weight: 600; }
+
+/* ---------- Page header, number tiles, layout ---------- */
+.orri-goiburua { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 0 0 1.4rem;
+  padding: 1.4rem 1.6rem; border-radius: 18px; color: #fff; position: relative; overflow: hidden;
+  background: radial-gradient(circle at 92% 20%, #98d8e855 0 90px, transparent 91px), radial-gradient(circle at 80% 120%, #e8183a44 0 120px, transparent 121px),
+    linear-gradient(115deg, var(--navy-2), var(--navy) 55%, #0b4fc0); box-shadow: 0 10px 30px #00225e33; }
+.orri-goiburua h1 { color: #fff; margin: .1rem 0 .3rem; font-size: clamp(1.5rem, 2.8vw, 2.1rem); }
+.orri-goiburua p { margin: 0; color: #dbe8ff; max-width: 70ch; }
+.orri-goiburua .ataria { text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; font-weight: 700; color: var(--sky); }
+.orri-goiburua b { color: #fff; }
+.zenbakiak { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-bottom: 1.4rem; }
+.zenbakia { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: .9rem 1.1rem; box-shadow: var(--shadow);
+  border-bottom: 4px solid var(--navy); display: flex; flex-direction: column; }
+.zenbakia b { font-size: 2rem; line-height: 1.1; color: var(--navy); }
+.zenbakia span { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.zenbakia.gorria { border-bottom-color: var(--red); } .zenbakia.gorria b { color: var(--red); }
+.zenbakia.horia { border-bottom-color: #E0A100; } .zenbakia.berdea { border-bottom-color: var(--ok); } .zenbakia.berdea b { color: var(--ok); }
+.hutsik { display: flex; align-items: center; gap: 1.25rem; justify-content: center; text-align: left; line-height: 1.9; }
+.hutsik .kuboa { width: 72px; height: 72px; }
+.matxura-goia { display: flex; align-items: center; gap: .5rem; }
+.ikonoa { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 10px; background: var(--sky-2); font-size: 1.2rem; }
+.matxura.e-esleitua { border-top-color: var(--red); } .matxura.e-lanean { border-top-color: #E0A100; }
+.matxura.e-entregatua { border-top-color: var(--navy); } .matxura.e-ebaluatua { border-top-color: var(--ok); }
+.matxura .nota { margin-left: auto; }
+.zailtasuna { color: var(--red); letter-spacing: 1px; }
+.xehetasuna { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.xehetasuna > div:first-child { position: sticky; top: 90px; }
+.matxura-xehe h1 { margin-top: .6rem; }
+.bi-zutabe { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+.bidea-pausoak { list-style: none; margin: 0; padding: 1.2rem 1.4rem; background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); counter-reset: p; }
+.bidea-pausoak li { counter-increment: p; display: grid; grid-template-columns: 2.4rem 1fr; padding: .55rem 0; position: relative; }
+.bidea-pausoak li::before { content: counter(p); grid-row: span 2; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; }
+.bidea-pausoak li:last-child::before { background: var(--ok); }
+.bidea-pausoak span { color: var(--muted); font-size: .9rem; }
+.sareta.tresnak { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.tresna-txartela { padding: 1.5rem; gap: .5rem; min-height: 220px; }
+.tresna-ikonoa { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 16px; font-size: 1.9rem; background: var(--sky-2); }
+.tresna-txartela.t0 .tresna-ikonoa { background: #E1F1FF; } .tresna-txartela.t1 .tresna-ikonoa { background: #FFE6EA; } .tresna-txartela.t2 .tresna-ikonoa { background: #FFF3D6; }
+.tresna-txartela .ireki { margin-top: auto; color: var(--red); font-weight: 700; }
+
+/* ---------- Kubo laguntzailea (rule-based helper) ---------- */
+.kubo-laguntza { position: fixed; right: 1.1rem; bottom: 1.1rem; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: .6rem; }
+body:has(.sim) .kubo-laguntza { bottom: 8.5rem; right: 316px; }
+body:has(.sim) .kubo-botoia { width: 56px; height: 56px; } body:has(.sim) .kubo-botoia .kuboa { width: 44px; height: 44px; }
+@media (max-width: 1000px) { body:has(.sim) .kubo-laguntza { right: 1rem; bottom: 1rem; } }
+.kubo-botoia { width: 74px; height: 74px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 8px 24px #0f1e3d40; justify-content: center; }
+.kubo-botoia:hover { background: #fff; transform: translateY(-2px); }
+.kubo-botoia .kuboa { width: 58px; height: 58px; animation: kubo-biraka 2.4s steps(6, jump-none) infinite; }
+.kubo-botoia:hover .kuboa { animation: kubo-taupada .7s steps(6, jump-none) infinite; }
+.kubo-leihoa { width: min(380px, calc(100vw - 2rem)); max-height: min(560px, 70vh); display: flex; flex-direction: column; background: #fff;
+  border-radius: 18px; box-shadow: 0 20px 50px #0f1e3d55; overflow: hidden; border-top: 5px solid var(--red); }
+.kubo-leihoa[hidden] { display: none; }
+.kubo-leihoa header { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; background: linear-gradient(110deg, var(--navy-2), var(--navy)); color: #fff; }
+.kubo-leihoa header .kuboa { width: 44px; height: 44px; }
+.kubo-leihoa header div { display: flex; flex-direction: column; flex: 1; line-height: 1.25; }
+.kubo-leihoa header small { color: #cfe0ff; font-size: .78rem; }
+.kubo-leihoa header button { border: 0; background: none; color: #fff; padding: .2rem .5rem; }
+.kubo-mezuak { flex: 1; overflow-y: auto; padding: .8rem; display: flex; flex-direction: column; gap: .5rem; background: var(--bg); }
+.kubo-mezuak p { margin: 0; padding: .6rem .8rem; border-radius: 14px; max-width: 88%; font-size: .92rem; }
+.kubo-mezuak .kubo { background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; align-self: flex-start; }
+.kubo-mezuak .ni { background: var(--navy); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+.kubo-mezuak button, .kubo-txipak button { padding: .2rem .6rem; margin: .2rem .15rem 0 0; font-size: .8rem; border-width: 1px; border-radius: 99px; }
+.kubo-txipak { display: flex; flex-wrap: wrap; gap: .3rem; padding: .5rem .8rem; border-top: 1px solid var(--line); }
+.kubo-txipak button { margin: 0; }
+.kubo-leihoa form { display: flex; gap: .4rem; padding: .6rem .8rem .8rem; }
+.kubo-leihoa form input { margin: 0; }
+.kubo-leihoa form button { padding: .4rem .8rem; }
+
+/* ---------- Tools: shared bar ---------- */
+.sarea-barra { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+.sarea-barra select { width: auto; margin: 0; }
+.sarea-barra button, .sarea-barra .botoia { padding: .4rem .8rem; }
+.taldeka { display: inline-flex; }
+.taldeka button { border-radius: 0; margin-left: -2px; }
+.taldeka button:first-child { border-radius: 10px 0 0 10px; margin-left: 0; }
+.taldeka button:last-child { border-radius: 0 10px 10px 0; }
+.tartea { flex: 1; }
+.ondo { color: var(--ok); } .txarto { color: var(--red-2); }
+
+/* ---------- Network simulator: full-screen workspace ---------- */
+body:has(.sim) { overflow: hidden; }
+.sim { position: fixed; inset: 64px 0 0 0; z-index: 7; display: grid; background: #EEF3F9;
+  grid-template: "goia goia goia" auto "paleta oihala konfig" minmax(0, 1fr) "behea behea behea" auto / 196px minmax(0, 1fr) 300px; }
+.sim-goia { grid-area: goia; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .5rem .9rem;
+  background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 2px 8px #0f1e3d0f; z-index: 1; }
+.sim-goia select { width: auto; margin: 0; padding: .35rem .6rem; }
+.sim-goia button { padding: .35rem .75rem; }
+.sim-atzera { border-color: var(--line) !important; font-size: 1.1rem; }
+.sim-izenburua { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; line-height: 1.25; }
+.sim-izenburua small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sim-izenburua b { color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sim-izenburua small { color: var(--muted); font-size: .8rem; }
+.sim-paleta { grid-area: paleta; overflow-y: auto; padding: .4rem .6rem 1rem; background: #fff; border-right: 1px solid var(--line); }
+.sim-paleta h4 { margin: .9rem 0 .35rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.sim-paleta > div { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+.sim-paleta button { flex-direction: column; gap: .1rem; padding: .45rem .2rem; font-size: .72rem; font-weight: 600; line-height: 1.15;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff; text-align: center; cursor: grab; }
+.sim-paleta button span { font-size: 1.6rem; }
+.sim-paleta button:hover { border-color: var(--navy); background: var(--sky-2); transform: translateY(-1px); }
+.sim-oihala { grid-area: oihala; position: relative; overflow: hidden; outline: none; }
+.sim-oihala svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+.sim-oihala[data-modua="konektatu"] svg { cursor: crosshair; }
+.sim-oihala:focus-visible { box-shadow: inset 0 0 0 3px var(--sky); }
+.sim-zooma { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; background: #fff; border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.sim-zooma button { border: 0; border-radius: 0; padding: .35rem .7rem; font-size: 1.05rem; }
+.sim-zooma span { min-width: 3.4rem; text-align: center; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.sim-legenda { position: absolute; left: 14px; bottom: 14px; display: flex; gap: .8rem; padding: .35rem .7rem; font-size: .75rem; color: var(--muted);
+  background: #ffffffd9; border: 1px solid var(--line); border-radius: 10px; }
+.sim-legenda span { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.sim-konfig { grid-area: konfig; overflow-y: auto; padding: 1rem; background: #fff; border-left: 1px solid var(--line); }
+.sim-konfig h3 { display: flex; align-items: center; gap: .5rem; margin: 0 0 .8rem; }
+.sim-konfig h3 span { font-size: 1.6rem; }
+.sim-konfig h4 { margin: 1rem 0 .4rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); border-top: 1px solid var(--line); padding-top: .8rem; }
+.sim-konfig label { font-size: .82rem; margin-bottom: .5rem; }
+.sim-konfig input, .sim-konfig select { padding: .4rem .55rem; font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-size: .9rem; }
+.sim-konfig fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 .6rem; }
+.sim-konfig small { display: block; margin: -.3rem 0 .5rem; font-weight: 600; font-size: .8rem; }
+.sim-laburpena { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; }
+.sim-laburpena dt { color: var(--muted); } .sim-laburpena dd { margin: 0; font-weight: 700; color: var(--navy); }
+.sim-behea { grid-area: behea; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .55rem .9rem;
+  background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -2px 8px #0f1e3d0f; }
+.sim-ping, .sim-ekintzak { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.sim-ping select { width: auto; max-width: 9rem; margin: 0; padding: .35rem .5rem; }
+.sim-behea button, .sim-behea .botoia { padding: .35rem .75rem; }
+.sim-behea .kontsola { margin: 0; min-height: 0; height: 4.6rem; overflow-y: auto; padding: .45rem .8rem; font-size: .8rem; }
+.kontsola { border-radius: 10px; background: var(--ink); color: #D6E4F5; font: .85rem/1.5 "Cascadia Mono", Consolas, ui-monospace, monospace; white-space: pre-wrap; }
+.kontsola.ondo { color: #8BF0A9; } .kontsola.txarto { color: #FF9CAB; }
+
+/* ---------- PC builder ---------- */
+.pc-bezeroa { display: grid; grid-template-columns: auto minmax(0, 1fr) 230px; gap: 1rem; align-items: start; }
+.pc-bezeroa blockquote { margin: .5rem 0; }
+.aurrekontua { text-align: right; font-size: .95rem; }
+.aurrekontua b { font-size: 1.6rem; color: var(--navy); }
+.barra { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: .4rem; }
+.barra span { display: block; height: 100%; background: linear-gradient(90deg, var(--sky), var(--navy)); border-radius: 99px; transition: width .3s; }
+.barra.gainditua span { background: var(--red); }
+.pc-zerrenda { display: grid; gap: .5rem; }
+.pc-kat { padding: 0; margin: 0; overflow: hidden; border-left: 5px solid var(--line); }
+.pc-kat.beteta { border-left-color: var(--navy); }
+.pc-goiburua { width: 100%; justify-content: space-between; flex-wrap: wrap; border: 0; border-radius: 0; padding: .8rem 1rem; text-align: left; }
+.pc-goiburua span:last-child { font-weight: 400; color: var(--muted); }
+.pc-goiburua i { color: var(--red); }
+.aukerak { list-style: none; margin: 0; padding: .5rem; display: grid; gap: .35rem; background: var(--bg); }
+.aukerak button { width: 100%; justify-content: space-between; text-align: left; border-width: 1px; border-color: var(--line); font-weight: 400; color: var(--ink); }
+.aukerak button > span { display: flex; flex-direction: column; }
+.aukerak button small { color: var(--muted); }
+.aukerak button.txarto { border-color: #F3B4BF; background: #FFF7F8; }
+.aukerak button.hautatua { border: 2px solid var(--navy); background: var(--sky-2); }
+small.kritikoa, li.kritikoa { color: var(--red-2); } small.abisua, li.abisua { color: var(--warn); } li.oharra { color: var(--navy); }
+.ebaluazioa ul { padding-left: 1rem; list-style: none; }
+.ebaluazioa li { margin: .3rem 0; }
+.puntuak { display: flex; align-items: baseline; gap: .5rem; font-size: 1.1rem; }
+.puntuak b { font-size: 2.6rem; color: var(--navy); line-height: 1; }
+.puntuak span { font-weight: 700; color: var(--red); }
+
+/* ---------- Incident practice ---------- */
+.praktika .aukerak { background: none; padding: 0; margin-bottom: 1rem; }
+.praktika .aukerak button { padding: .8rem 1rem; flex-direction: column; align-items: stretch; }
+.praktika .aukerak button small { margin-top: .35rem; color: inherit; }
+.praktika .aukerak button.ondo { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.praktika .aukerak button.abisua { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+.praktika .aukerak button.kritikoa { background: #FFE8EC; border-color: var(--red); color: var(--red-2); }
+.praktika .aukerak button:disabled { opacity: 1; cursor: default; }
+
+@media (max-width: 1000px) {
+  .xehetasuna, .bi-zutabe { grid-template-columns: 1fr; } .xehetasuna > div:first-child { position: static; }
+  .sim { grid-template: "goia" auto "paleta" 84px "oihala" minmax(240px, 1fr) "konfig" minmax(0, 32vh) "behea" auto / 100%; }
+  .sim-paleta { display: flex; gap: .35rem; overflow-x: auto; padding: .4rem; border: 0; border-bottom: 1px solid var(--line); }
+  .sim-paleta h4 { display: none; } .sim-paleta > div { display: flex; gap: .35rem; }
+  .sim-paleta button { min-width: 74px; }
+  .sim-konfig { border: 0; border-top: 1px solid var(--line); }
+  .sim-behea { grid-template-columns: 1fr; } .sim-behea .kontsola { height: 3.2rem; }
+  .sim-legenda { display: none; }
+  .pc-bezeroa { grid-template-columns: auto minmax(0, 1fr); }
+  .aurrekontua { grid-column: 1 / -1; text-align: left; }
+}
+@media (max-width: 640px) {
+  header { padding: .5rem .75rem; } .logo { height: 32px; } nav { margin-left: 0; }
+  table { display: block; overflow-x: auto; }
+  main { padding: 0 .75rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, .kuboa { animation: none !important; transition: none !important; } }
+
+/* Matxura card (teacher) */
+#leihoa { width: min(720px, calc(100vw - 2rem)); max-height: 88vh; padding: 0 1.4rem 1.4rem; border: 0; border-top: 5px solid var(--red); border-radius: 16px; box-shadow: 0 24px 60px #0f1e3d55; }
+#leihoa::backdrop { background: #0f1e3d88; }
+#leihoa header { position: sticky; top: 0; display: flex; align-items: center; gap: 1rem; padding: 1rem 0 .4rem; background: #fff; }
+#leihoa h2 { flex: 1; margin: 0; font-size: 1.25rem; color: var(--navy); }
+#leihoa h3 { margin: 1.1rem 0 .3rem; font-size: .95rem; color: var(--navy); }
+#leihoa .testua { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padding: .7rem .9rem; margin: 0; }
+#leihoa pre { white-space: pre-wrap; background: #FFF7F8; border: 1px solid #F3B4BF; border-radius: 10px; padding: .7rem .9rem; }
+#leihoa fieldset { display: flex; flex-wrap: wrap; gap: .4rem 1rem; border: 1px solid var(--line); border-radius: 10px; margin: .6rem 0; }
+.esleipenak { list-style: none; padding: 0; display: grid; gap: .4rem; }
+.esleipenak li { display: flex; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 10px; }
+.esleipenak li button { margin-left: auto; }
+.arriskua { color: #A0102A; border-color: #F3B4BF; }
+.arriskua:hover { background: #FFE3E8; color: #A0102A; }
+.tresna-txipa { display: inline-block; margin: .2rem .2rem 0 0; padding: .05rem .55rem; border-radius: 99px; font-size: .75rem; font-weight: 700; background: var(--sky-2); color: var(--navy); border: 1px solid var(--sky); }
+
+/* ---------- Hobekuntzak: timeline, deadline, escape room, ranking, members, PC images, plan tools ---------- */
+.denbora { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; padding: 0; margin: 0 0 .8rem; counter-reset: none; }
+.denbora li { flex: 1 1 140px; display: flex; flex-direction: column; padding: .45rem .7rem; border-radius: 10px; background: #fff; border: 1px dashed var(--line); color: var(--muted); }
+.denbora li.eginda { border-style: solid; border-color: var(--sky); background: var(--sky-2); color: var(--navy); }
+.denbora li.orain { border-color: var(--red); box-shadow: inset 0 -3px 0 var(--red); }
+.denbora small { font-size: .78rem; }
+.epea { display: inline-block; margin: .25rem 0; padding: .1rem .6rem; border-radius: 99px; font-size: .8rem; font-weight: 700; background: var(--warn-bg); color: var(--warn); }
+.epea.ondo { background: var(--ok-bg); color: var(--ok); } .epea.pasata { background: #fde4e8; color: var(--red-2); }
+.matxura.blokeatua { opacity: .75; border-top-color: var(--muted); background: repeating-linear-gradient(135deg, #fff 0 14px, #f4f6fa 14px 28px); cursor: not-allowed; }
+.sailkapena tr.gu td { background: var(--sky-2); font-weight: 700; }
+.kideak { align-items: start; }
+.kidea { display: flex; flex-direction: column; gap: .3rem; margin: 0; }
+.kidea small { color: var(--muted); white-space: pre-wrap; }
+.kidea button { align-self: flex-start; padding: .25rem .7rem; font-size: .85rem; }
+.goiburu-ekintzak { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.goiburu-ekintzak .aukera { color: #fff; font-weight: 600; display: inline-flex; gap: .4rem; align-items: center; }
+.goiburu-ekintzak .aukera input { width: auto; margin: 0; }
+.pc-bezeroak li { margin: .3rem 0; } .pc-bezeroak button { padding: .2rem .6rem; font-size: .8rem; }
+.aukerak { display: grid; gap: .2rem; }
+.pieza-irudia { width: 40px; height: 40px; object-fit: contain; vertical-align: middle; margin-right: .45rem; }
+.sim-goia [data-fis] button { padding: .35rem .55rem; }
+.kubo-botoia .kuboa.poza { animation: kubo-kolorea .9s steps(6, jump-none) 1, saltoa .45s ease-in-out 2; }
+.kubo-botoia .kuboa.tristea { animation: dardara .12s linear 5; filter: grayscale(.6) drop-shadow(0 0 6px var(--red)); }
+@keyframes dardara { 25% { transform: translateX(-5px) rotate(-6deg); } 75% { transform: translateX(5px) rotate(6deg); } }
+
+/* ---------- Print: a clean delivery/teacher page to save as PDF ---------- */
+@media print {
+  body > header, #nab, #mezua, .kubo-laguntza, .atzera, .tresna-botoiak, .botoiak, input[type="file"], #eb button, dialog, .goiburu-ekintzak { display: none !important; }
+  body { background: #fff; } main { max-width: none; padding: 0; }
+  .txartela, table, .orri-goiburua { box-shadow: none !important; break-inside: avoid; }
+  .orri-goiburua { background: none !important; color: #000; border-bottom: 3px solid #003082; } .orri-goiburua h1, .orri-goiburua p, .orri-goiburua b { color: #000; }
+  .xehetasuna { display: block; } textarea { border: 0; resize: none; height: auto; field-sizing: content; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .75em; word-break: break-all; }
+}
+
+/* ---------- Ikastola pixel-art background: login and each portal's home page ---------- */
+/* One fixed layer under everything. The login (and the loading screen before it) shows the video whole under a navy veil;
+   home pages fade it into the page colour so tables stay readable. Hidden elsewhere, so the browser stops decoding it. */
+#atzealdea { display: none; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--navy-2) url("irudiak/img/ikastola.webp") center / cover; }
+#atzealdea video { width: 100%; height: 100%; object-fit: cover; display: block; }
+#atzealdea::after { content: ""; position: absolute; inset: 0; }
+body:has(.saioa, main > .kargatzen, main .hasiera) #atzealdea { display: block; }
+body:has(.saioa, main > .kargatzen) #atzealdea::after { background: radial-gradient(ellipse at 50% 40%, #00225e10 30%, #00225e99 100%), linear-gradient(transparent 60%, #00225ecc); }
+body:has(main .hasiera) #atzealdea::after { background: linear-gradient(#f2f6fa59, #f2f6fad9 38vh, var(--bg) 70vh); }
+body:has(.saioa, main .hasiera) { background: transparent; }
+/* Glass cards over the moving picture, in the Harrobia colours */
+body:has(.saioa) .saioa { background: #ffffffe0; backdrop-filter: blur(10px) saturate(1.2); box-shadow: 0 20px 60px #00225e66, 0 0 0 1px #ffffff80; }
+body:has(main > .kargatzen) .kargatzen { color: #fff; text-shadow: 0 2px 8px #00225e; }
+body:has(main .hasiera) .orri-goiburua { backdrop-filter: blur(6px); box-shadow: 0 12px 40px #00225e40; }
+@media (prefers-reduced-motion: reduce) { #atzealdea video { display: none; } } /* the still poster stays */
+@media print { #atzealdea { display: none !important; } }
+
+/* Real incidents: priority chips, extra states, filter bar */
+.lehentasuna { display: inline-block; padding: .05rem .6rem; border-radius: 99px; font-size: .8rem; font-weight: 700; white-space: nowrap; background: var(--sky-2); color: var(--navy); }
+.lehentasuna.larria { background: var(--red); color: #fff; } .lehentasuna.altua { background: #FFE3E8; color: #A0102A; }
+.lehentasuna.baxua { background: #EEF1F5; color: var(--muted); }
+.egoera.irekita { background: var(--warn-bg); color: var(--warn); } .egoera.zain { background: #EDE7FF; color: #4B2BA8; }
+.egoera.itxita { background: #EEF1F5; color: var(--muted); }
+.iragazkiak { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1rem 0; }
+.iragazkiak label { flex: 1 1 160px; }
+
+/* Member cards: photo, name, job title, other */
+.kidea .argazkia { align-self: center; display: grid; justify-items: center; cursor: pointer; }
+.kidea .argazkia img, .kidea .argazkia > span { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--sky); background: var(--sky-2); display: grid; place-items: center; font-size: 2.6rem; }
+.kidea .argazkia small { font-size: .75rem; }
+.kidea strong { text-align: center; } .kidea em { text-align: center; color: var(--navy); font-style: normal; font-weight: 600; font-size: .9rem; }

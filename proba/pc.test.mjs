@@ -36,3 +36,12 @@ assert.equal(miren.requirements.maxBudget, 550);
 const em = ebaluatu(miren, b);
 assert.ok(em.arazoak.some(([m, t]) => m === 'kritikoa' && /GPU dedikatua/.test(t)) && em.arazoak.some(([, t]) => /RAMa/.test(t)));
 console.log('pc+ ok');
+
+// Invoice: one line per chosen part with date, quantity, supplier and price; totals add up; names escaped.
+import { faktura } from '../tresnak/pc.js';
+const fb = { cpu: PC_CATALOG.cpu[0], ram: PC_CATALOG.ram[0] };
+const fh = faktura(PC_CLIENTS[0], fb, { zenbakia: 'F-1', data: '2026-12-01', hornitzailea: '<b>Denda</b>', enpresa: { izena: 'Bit & Co' } });
+assert.equal((fh.match(/<td class="z">1<\/td>/g) ?? []).length, 2);
+assert.ok(fh.includes(`${(fb.cpu.price + fb.ram.price).toFixed(2)} €`) && fh.includes('Bit &amp; Co') && fh.includes('&lt;b&gt;Denda'));
+assert.ok(!fh.includes('<img')); // no logo uploaded → no broken image
+console.log('faktura ok');

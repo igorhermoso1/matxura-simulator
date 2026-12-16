@@ -153,4 +153,36 @@ assert.ok((await gisa(ira, `select itxiera_data from intzidentziak`))[0].itxiera
 await gisa(ira, `update intzidentziak set egoera = 'irekita'`);
 assert.equal((await gisa(ira, `select itxiera_data from intzidentziak`))[0].itxiera_data, null);
 
+// ---------- migrazioa-04: real incidents gone; help desk, quality faces, prestige, company ----------
+await db.exec(readFileSync(new URL('../supabase/migrazioa-04.sql', import.meta.url), 'utf8'));
+await db.exec('grant all on all tables in schema public to authenticated');
+await huts(ira, `select * from intzidentziak`);
+// T1 re-plans an untouched assignment (priority, own member) without changing its state.
+await gisa(ira, `insert into matxurak (id, jatorria, izenburua, deskribapena, epea_orduak) values ('KAT-004','katalogoa','4','4', 48)`);
+await gisa(ira, `insert into esleipenak (matxura_id, taldea) values ('KAT-004', $1)`, [t1]);
+const [ane] = await gisa(t1, `select id from kideak`);
+const [p4] = await gisa(t1, `update esleipenak set lehentasuna='larria', arduraduna=$1 where matxura_id='KAT-004' returning *`, [ane.id]);
+assert.equal(p4.lehentasuna, 'larria'); assert.equal(p4.egoera, 'esleitua'); assert.equal(p4.lanean_data, null);
+await huts(t1, `update esleipenak set lehentasuna='mega' where matxura_id='KAT-004'`);
+await gisa(t2, `insert into kideak (izena) values ('Jon')`);
+const [jon] = await gisa(t2, `select id from kideak`);
+await huts(t1, `update esleipenak set arduraduna=$1 where matxura_id='KAT-004'`, [jon.id]);
+// Quality faces: teacher only.
+const [k4] = await gisa(t1, `update esleipenak set kalitatea=4, egoera='entregatua' where matxura_id='KAT-004' returning *`);
+assert.equal(k4.kalitatea, null);
+const ent = k4.entrega_data;
+const [k5] = await gisa(t1, `update esleipenak set lehentasuna='baxua' where matxura_id='KAT-004' returning *`);
+assert.equal(+k5.entrega_data, +ent); // re-planning a delivery keeps its date (and the on-time bonus)
+await huts(ira, `update esleipenak set kalitatea=5 where matxura_id='KAT-004'`);
+await gisa(ira, `update esleipenak set nota=9, kalitatea=4, egoera='ebaluatua' where matxura_id='KAT-004'`);
+// Company: own row only, logo in the group's own enpresa/ folder; the teacher reads all.
+await gisa(t1, `insert into enpresak (izena, logoa) values ('Bit Konponketak', $1 || '/enpresa/logo.webp')`, [t1]);
+await huts(t1, `insert into enpresak (taldea, izena) values ($1, 'Lapurra')`, [t2]);
+await huts(t2, `insert into enpresak (izena, logoa) values ('X', $1 || '/enpresa/logo.webp')`, [t1]);
+assert.equal((await gisa(t2, `select * from enpresak`)).length, 0);
+assert.equal((await gisa(ira, `select * from enpresak`)).length, 1);
+// Prestige = Σ round(nota·10) + face points (4 → 20): T1 = 85 + 60 + 90 + 20 = 255.
+const sk4 = await gisa(t2, `select * from sailkapena()`);
+assert.deepEqual(sk4.map(r => [r.taldea, r.enpresa, +r.konponduta, +r.prestigioa]), [['T1', 'Bit Konponketak', 3, 255], ['T2', null, 0, 0]]);
+
 console.log('RLS ok');

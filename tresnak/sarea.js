@@ -147,6 +147,9 @@ export function garbitu(j) {
       .filter(l => l.a && l.b && l.a !== l.b),
     zonak: (j.zonak ?? []).slice(0, 200).map((r, i) => ({ id: 'z' + (i + 1), mota: OBJEKTUAK[r.mota] ? r.mota : 'gela', izena: s(r.izena, 30),
       x: z(r.x, MW - 50), y: z(r.y, MH - 50), w: z(r.w, MW) || 400, h: z(r.h, MH) || 300 })),
+    // Imported floor plan: only an inline raster image (no external URL, no SVG script), capped at ~3 MB.
+    ...(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(j.planoa?.src ?? '') && j.planoa.src.length < 3e6
+      ? { planoa: { src: j.planoa.src, w: z(j.planoa.w, MW) || 1600, h: z(j.planoa.h, MH) || 900 } } : {}),
   };
 }
 
@@ -214,6 +217,9 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
         <button data-mo="konektatu" title="Kablea jarri bi gailuren artean (C)">🔌 Kableatu</button>
         <button data-mo="ezabatu" title="Ezabatu (D)">🗑️ Ezabatu</button></div>
       <span data-fis class="taldeka" role="group" aria-label="Planoa" hidden>${Object.entries(OBJEKTUAK).map(([k, [t]]) => `<button data-obj="${k}">${t}</button>`).join('')}</span>
+      <span data-fis-planoa class="taldeka" role="group" aria-label="Plano inportatua" hidden>
+        <label class="botoia" title="Plano baten irudia (PNG, JPG): hormen azpian geratzen da">🗺️ Planoa inportatu<input type="file" accept="image/png,image/jpeg,image/webp" data-planoa hidden></label>
+        <button data-planoa-kendu title="Kendu inportatutako planoa">✕</button></span>
       <select data-txantiloia aria-label="Plano txantiloia" hidden><option value="">📐 Txantiloia…</option>
         ${Object.entries(TXANTILOIAK).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
       <select data-esz aria-label="Eszenatokia kargatu"><option value="">📂 Eszenatokia…</option>
@@ -260,6 +266,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     const xs = [], ys = [];
     S.gailuak.forEach(g => { const [x, y] = pos(g); xs.push(x - 80, x + 80); ys.push(y - 70, y + 135); });
     if (ikuspegia === 'fisikoa') S.zonak.forEach(z => { xs.push(z.x, z.x + z.w); ys.push(z.y, z.y + z.h); });
+    if (ikuspegia === 'fisikoa' && S.planoa) { xs.push(0, S.planoa.w); ys.push(0, S.planoa.h); }
     if (!xs.length) return { x: 0, y: 0, w: 1600, h: 900 };
     const x = Math.min(...xs) - marjina, y = Math.min(...ys) - marjina;
     return { x, y, w: Math.max(...xs) + marjina - x, h: Math.max(...ys) + marjina - y };
@@ -281,6 +288,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
         <filter id="itzala" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#0f1e3d" flood-opacity=".16"/></filter></defs>
       <rect data-hondoa x="-20000" y="-20000" width="40000" height="40000" fill="${fis ? '#faf7f1' : '#f8fbfe'}"/>
       <rect data-hondoa x="-20000" y="-20000" width="40000" height="40000" fill="url(#sareta)"/>
+      ${fis && S.planoa ? `<image href="${S.planoa.src}" x="0" y="0" width="${S.planoa.w}" height="${S.planoa.h}" opacity=".9"/>` : ''}
       ${fis ? [...S.zonak].sort((a, b) => (b.mota === 'gela') - (a.mota === 'gela')).map(z => `<g data-z="${z.id}" style="cursor:move">${objektua(z)}
         ${esportatzen ? '' : `<rect data-tamaina="${z.id}" x="${z.x + z.w - 18}" y="${z.y + z.h - 18}" width="18" height="18" rx="4" fill="#E8183A" style="cursor:nwse-resize"/>`}</g>`).join('') : ''}
       ${S.loturak.map((l, i) => {
@@ -304,7 +312,8 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     if (!$('[data-p2]').value || $('[data-p2]').value === $('[data-p1]').value) $('[data-p2]').selectedIndex = 1;
     el.querySelectorAll('[data-ik]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ik === ikuspegia));
     el.querySelectorAll('[data-mo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mo === modua));
-    $('[data-fis]').hidden = $('[data-txantiloia]').hidden = !fis;
+    $('[data-fis]').hidden = $('[data-txantiloia]').hidden = $('[data-fis-planoa]').hidden = !fis;
+    $('[data-planoa-kendu]').hidden = !S.planoa;
     oihala.dataset.modua = modua;
     $('[data-argi]').textContent = lotuNondik ? `${gai(lotuNondik)?.izena}: orain sakatu beste gailua` : modua === 'mugitu' && fis ? LAG.fisikoa : LAG[modua];
   }
@@ -483,6 +492,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     }
     if ('ping' in d) { const r = ping(S, $('[data-p1]').value, $('[data-p2]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) animatu(r.bidea); el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
     if ('egiaztatu' in d) { const r = egiaztapena(S); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
+    if ('planoaKendu' in d && confirm('Inportatutako planoa kendu?')) { delete S.planoa; marraztu(); }
     if ('garbitu' in d && confirm('Diagrama osoa ezabatu?')) { S = { n: 0, gailuak: [], loturak: [], zonak: [] }; hautatua = null; marraztu(); konfigMarraztu(); }
     if ('json' in d) deskargatu(jsonBlob(), 'sarea.json');
     if ('png' in d) deskargatu(await pngBlob(), `sarea-${ikuspegia}.png`);
@@ -504,6 +514,20 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     const k = ev.target.value; ev.target.value = '';
     if (!k || (S.zonak.length && !confirm('Txantiloia kargatu? Oraingo gelak, hormak eta altzariak ordezkatuko dira (gailuak ez).'))) return;
     S.zonak = txantiloia(k); marraztu(); egokitu(); idatzi([`📐 ${TXANTILOIAK[k][0]} kargatuta. Mugitu gailuak gelaren barrura.`]);
+  };
+  // Floor plan image → shrunk JPEG inside the work (it travels with JSON export and cloud save).
+  // shortcut: one raster image, no PDF (export the PDF page as PNG first); add pdf.js if teachers need PDFs often.
+  $('[data-planoa]').onchange = async ev => {
+    const f = ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    try {
+      const irudia = await createImageBitmap(f), k = Math.min(1, 1800 / Math.max(irudia.width, irudia.height));
+      const c = Object.assign(document.createElement('canvas'), { width: Math.round(irudia.width * k), height: Math.round(irudia.height * k) });
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(irudia, 0, 0, c.width, c.height);
+      const e = Math.min((MW - 400) / c.width, (MH - 300) / c.height); // fill most of the world, keep proportions
+      S.planoa = { src: c.toDataURL('image/jpeg', .8), w: Math.round(c.width * e), h: Math.round(c.height * e) };
+      marraztu(); egokitu(); idatzi([`🗺️ Planoa inportatuta (${f.name}). Gehitu hormak, ateak eta mahaiak gainean, eta kokatu gailuak.`]);
+    } catch { idatzi(['❌ Ezin izan da irudia irakurri (PNG edo JPG behar da).'], 'txarto'); }
   };
   $('[data-inp]').onchange = async ev => {
     try { S = garbitu(JSON.parse(await ev.target.files[0].text())); hautatua = null; marraztu(); konfigMarraztu(); egokitu(); idatzi([`⬆️ ${S.gailuak.length} gailu inportatuta.`]); }

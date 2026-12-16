@@ -92,13 +92,36 @@ export function txostena(c, b) {
     ...e.arazoak.map(([m, t]) => `  [${m}] ${t}`), ...e.onak.map(t => `  [ondo] ${t}`)].join('\n');
 }
 
+/** Simulated invoice as a standalone HTML page. f: { zenbakia, data (yyyy-mm-dd), hornitzailea, enpresa: { izena, logoa (data URL) } } */
+export function faktura(c, b, f) {
+  const d = v => new Date(v).toLocaleDateString('eu'), lerroak = KATEGORIAK.filter(([k]) => b[k]);
+  const tot = guztira(b), oinarria = tot / 1.21; // catalogue prices include 21 % VAT
+  return `<!DOCTYPE html><html lang="eu"><meta charset="utf-8"><title>Faktura ${esc(f.zenbakia)}</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;color:#003082;max-width:820px;margin:32px auto;padding:0 24px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:3px solid #003082;padding-bottom:16px}
+header img{max-height:90px;max-width:220px}h1{margin:0;font-size:34px;font-weight:500;letter-spacing:-.5px}
+table{width:100%;border-collapse:collapse;margin:24px 0}th,td{border:1px solid #003082;padding:8px 10px;text-align:left}th{background:#98D8E8}
+td.z,th.z{text-align:right}.guztira td{font-weight:700}small{color:#515C74}button{font:inherit;padding:8px 16px;border:1px solid #003082;background:#fff;border-radius:4px;cursor:pointer}
+@media print{button{display:none}}</style>
+<header><div>${f.enpresa?.logoa ? `<img src="${esc(f.enpresa.logoa)}" alt="">` : ''}<p><b>${esc(f.enpresa?.izena ?? '')}</b></p></div>
+<div style="text-align:right"><h1>FAKTURA</h1><p>Zenbakia: <b>${esc(f.zenbakia)}</b><br>Igorpen data: <b>${d(Date.now())}</b></p></div></header>
+<p><b>Bezeroa:</b> ${esc(c.name)} · ${esc(c.context)}</p>
+<table><tr><th>Pieza</th><th>Erosketa data</th><th class="z">Kopurua</th><th>Hornitzailea</th><th class="z">Prezioa</th></tr>
+${lerroak.map(([k, l]) => `<tr><td>${esc(b[k].name)}<br><small>${esc(l.replace(/^\S+\s/, ''))}</small></td><td>${d(f.data)}</td><td class="z">1</td><td>${esc(f.hornitzailea)}</td><td class="z">${b[k].price.toFixed(2)} €</td></tr>`).join('')}
+<tr><td colspan="4" class="z">Zerga-oinarria</td><td class="z">${oinarria.toFixed(2)} €</td></tr>
+<tr><td colspan="4" class="z">BEZa (% 21)</td><td class="z">${(tot - oinarria).toFixed(2)} €</td></tr>
+<tr class="guztira"><td colspan="4" class="z">GUZTIRA</td><td class="z">${tot.toFixed(2)} €</td></tr></table>
+<p><small>Faktura simulatua (Matxura Simulator, Harrobia Ikastola). Prezioak gutxi gorabeherakoak (${PREZIO_DATA}).</small></p>
+<button onclick="print()">🖨️ Inprimatu / PDF</button></html>`;
+}
+
 // Teacher-made client (table pc_bezeroak) → the shape of PC_CLIENTS, so evaluation rules apply unchanged.
 export const bezeroBihurtu = r => ({ id: r.id, avatar: r.avatarra || '🧑', name: r.izena, context: r.testuingurua || 'Irakaslearen bezeroa',
   budget: r.aurrekontua, needs: r.beharrak, requirements: { maxBudget: r.gehienez ?? Math.round(r.aurrekontua * 1.1),
     minRam: r.min_ram ?? undefined, minStorage: r.min_biltegia ?? undefined, needsGPU: r.gpu_behar, preferIGPU: !r.gpu_behar, hint: r.pista } });
 
 /** Renders the builder into `el`. opts: { bezeroa (client id), gakoa (localStorage), atxiki(fitxategiak), bezeroak (extra clients), aldatu(gakoa, json) } */
-export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldatu } = {}) {
+export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldatu, enpresa } = {}) {
   const gorde = `pc-${gakoa}`, BEZEROAK = [...PC_CLIENTS, ...bezeroak];
   let c = null, b = {}, irekita = null, emaitza = false;
   try { // stored as ids so catalogue price updates apply
@@ -132,6 +155,12 @@ export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldat
       <div class="sarea-barra">
         <button data-ebal class="nagusia">⚖️ Ebaluatu</button><button data-txt>⬇️ Zerrenda (.txt)</button>
         ${atxiki ? '<button data-atxiki class="nagusia">📎 Atxiki entregara</button>' : ''}
+        <details class="faktura-aukerak"><summary class="botoia">🧾 Faktura</summary><form data-faktura>
+          <label>Zenbakia <input name="zenbakia" required maxlength="20" value="F-${new Date().getFullYear()}-001"></label>
+          <label>Erosketa data <input name="data" type="date" required value="${new Date().toISOString().slice(0, 10)}"></label>
+          <label>Hornitzailea <input name="hornitzailea" required maxlength="60" value="PcComponentes"></label>
+          <p class="laguntza">${enpresa?.izena ? `Logoa eta izena: <b>${esc(enpresa.izena)}</b> (taldearen «🏢 Enpresa» atalean aldatzen dira).` : 'Logoa eta enpresaren izena taldearen «🏢 Enpresa» atalean jartzen dira.'}</p>
+          <button class="nagusia">⬇️ Deskargatu faktura</button></form></details>
         <span class="tartea"></span><button data-hustu>🧹 Hustu</button>${bezeroa ? '' : '<button data-aldatu>👥 Beste bezero bat</button>'}</div>
       ${e ? `<div class="txartela ebaluazioa"><div class="puntuak"><b>${e.puntuak}</b>/100 <span>${e.maila}</span></div>
         <ul>${e.arazoak.map(([m, t]) => `<li class="${m}">${{ kritikoa: '🔴', abisua: '🟡', oharra: '🔵' }[m]} ${esc(t)}</li>`).join('')}
@@ -147,6 +176,13 @@ export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldat
           ${b[k] ? '<li><button data-kendu>✕ Kendu pieza</button></li>' : ''}</ul>` : ''}</section>`).join('')}</div></div>`;
   }
 
+  el.onsubmit = ev => {
+    if (!ev.target.matches('[data-faktura]')) return;
+    ev.preventDefault();
+    if (!Object.keys(b).length) return alert('Aukeratu piezak lehenik.');
+    const f = Object.fromEntries(new FormData(ev.target));
+    deskargatu(new Blob([faktura(c, b, { ...f, enpresa })], { type: 'text/html;charset=utf-8' }), `faktura-${f.zenbakia.replace(/[^\w-]/g, '_')}.html`);
+  };
   el.onclick = async ev => {
     const t = ev.target.closest('button');
     if (!t) return;
@@ -157,7 +193,8 @@ export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldat
     else if ('kendu' in d) { delete b[irekita]; emaitza = false; }
     else if ('ebal' in d) emaitza = true;
     else if ('txt' in d) return deskargatu(new Blob([txostena(c, b)], { type: 'text/plain;charset=utf-8' }), `pc-muntaia-${c.id}.txt`);
-    else if ('atxiki' in d) { emaitza = true; marraztu(); return atxiki([[`pc-muntaia-${c.id}.txt`, new Blob([txostena(c, b)], { type: 'text/plain;charset=utf-8' })]]); }
+    else if ('atxiki' in d) { emaitza = true; marraztu(); return atxiki([[`pc-muntaia-${c.id}.txt`, new Blob([txostena(c, b)], { type: 'text/plain;charset=utf-8' })],
+      ...(Object.keys(b).length ? [[`faktura-${c.id}.html`, new Blob([faktura(c, b, { zenbakia: 'F-' + c.id, data: Date.now(), hornitzailea: 'PcComponentes', enpresa })], { type: 'text/html;charset=utf-8' })]] : [])]); }
     else if ('hustu' in d) { if (!confirm('Pieza guztiak kendu?')) return; b = {}; emaitza = false; }
     else if ('aldatu' in d) { c = null; b = {}; emaitza = false; }
     else return;
