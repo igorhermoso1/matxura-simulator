@@ -189,11 +189,11 @@ const PC_CLIENTS = [
     avatar: '👩‍💼',
     name: 'Marisa',
     age: 47,
-    context: 'Oficina',
-    job: 'Administrativa de gestoría',
+    context: 'Bulegoa',
+    job: 'Gestoria bateko administraria',
     budget: 600,
-    needs: 'Quiero un PC para Microsoft Office, gestiones online, contabilidad y videollamadas. Nada de juegos.',
-    longText: 'Hola, soy Marisa. En la gestoría trabajamos con Excel todo el día, alguna videollamada con clientes, y a veces tenemos 30 pestañas del navegador abiertas a la vez con AEAT, Seguridad Social, banco... Nada raro. NO juego a videojuegos. Tampoco necesito que sea bonito por dentro. Solo que vaya rápido y aguante 5 años sin quejarse.',
+    needs: 'Microsoft Office, online kudeaketak, kontabilitatea eta bideo-deiak egiteko PC bat nahi dut. Jokorik ez.',
+    longText: 'Kaixo, Marisa naiz. Gestorian Excelekin egiten dugu lan egun osoan, bezeroekin bideo-deiren bat ere bai, eta batzuetan nabigatzailean 30 fitxa irekita izaten ditugu aldi berean: Ogasuna, Gizarte Segurantza, bankua... Ezer arraroa ez. EZ dut bideojokoetan jokatzen. Barrutik polita izatea ere ez dut behar. Azkar ibiltzea eta 5 urtez kexarik gabe irautea, besterik ez.',
     requirements: {
       maxBudget: 650,
       minRam: 16,
@@ -202,7 +202,7 @@ const PC_CLIENTS = [
       preferIGPU: true,
       noisePreference: 'silent',
       formFactor: ['mATX', 'ATX'],
-      hint: 'No necesita GPU dedicada. Un i5 con iGPU + 16GB + SSD NVMe es la mezcla perfecta. Ahorra en el resto.'
+      hint: 'Ez du GPU dedikaturik behar. iGPUdun i5 bat + 16GB + SSD NVMe nahasketa ezin hobea da. Gainerakoan aurreztu.'
     }
   },
   {
@@ -210,11 +210,11 @@ const PC_CLIENTS = [
     avatar: '👨‍🎓',
     name: 'Aitor',
     age: 17,
-    context: 'Personal / Estudiante',
-    job: 'Estudiante de 2º Bachillerato',
+    context: 'Pertsonala / Ikaslea',
+    job: 'Batxilergoko 2. mailako ikaslea',
     budget: 900,
-    needs: 'Quiero jugar a Fortnite, Valorant y Counter-Strike a 144 FPS en 1080p. Y a veces editar vídeos cortos para TikTok.',
-    longText: 'Bro, necesito que vaya bien para mis games. Lo único: Fortnite, Valorant y CS competitivo, así que necesito MUCHOS FPS, mínimo 144. También subo cosillas a TikTok así que algo de edición en CapCut. No necesito 4K, con 1080p sirve. Mi padre me ha dado 900€ y me va a matar si me paso. Help.',
+    needs: 'Fortnite, Valorant eta Counter-Strike 144 FPSra jokatu nahi dut 1080p-n. Eta batzuetan TikTokerako bideo laburrak editatu.',
+    longText: 'Aizu, nire jokoetarako ondo ibili behar du. Hau bakarrik: Fortnite, Valorant eta CS lehiakorra, beraz FPS ASKO behar ditut, gutxienez 144. TikTokera ere igotzen ditut gauzatxoak, beraz CapCut-en edizio pixka bat. Ez dut 4K behar, 1080p-rekin nahikoa. Aitak 900 € eman dizkit eta hil egingo nau pasatzen banaiz. Lagundu!',
     requirements: {
       maxBudget: 950,
       minRam: 16,
@@ -223,7 +223,7 @@ const PC_CLIENTS = [
       minGpuPerf: 50,
       noisePreference: 'normal',
       formFactor: ['ATX', 'mATX'],
-      hint: 'Gaming competitivo 1080p: prioriza FPS. Una RTX 4060 / RX 7600 + Ryzen 5 7600 / i5-14400F + 16GB DDR5 es ideal. SSD NVMe de 1TB.'
+      hint: 'Gaming lehiakorra 1080p-n: lehenetsi FPSak. RTX 4060 / RX 7600 + Ryzen 5 7600 / i5-14400F + 16GB DDR5 ezin hobea da. 1TB-ko SSD NVMe.'
     }
   },
   {
@@ -231,11 +231,11 @@ const PC_CLIENTS = [
     avatar: '🧑‍💻',
     name: 'Cristian',
     age: 28,
-    context: 'Gaming Hardcore',
-    job: 'Streamer ocasional',
+    context: 'Gaming gogorra',
+    job: 'Noizbehinkako streamerra',
     budget: 2200,
-    needs: 'Quiero un PC top para gaming 1440p Ultra a 144Hz y streamear sin lag. Es para los próximos 6-7 años.',
-    longText: 'Lo quiero TOP. Voy a jugar a 1440p Ultra (Cyberpunk, Hogwarts Legacy, lo que salga), a 144 FPS mínimo. Quiero hacer streaming en Twitch sin que se note caídas. No me importa el ruido. Quiero que aguante mínimo 6 años sin tener que tocar nada. Tengo 2200€ y la idea es no pasarme mucho.',
+    needs: 'Goi-mailako PC bat nahi dut 1440p Ultra 144Hz-ean jokatzeko eta lag-ik gabe streaming egiteko. Datozen 6-7 urteetarako da.',
+    longText: 'ONENA nahi dut. 1440p Ultra-n jokatuko dut (Cyberpunk, Hogwarts Legacy, ateratzen dena), gutxienez 144 FPSra. Twitch-en streaming egin nahi dut erorketarik nabaritu gabe. Zarata ez zait axola. Gutxienez 6 urte iraun dezala ezer ukitu gabe. 2200 € ditut eta asmoa ez da asko pasatzea.',
     requirements: {
       maxBudget: 2300,
       minRam: 32,
@@ -244,7 +244,7 @@ const PC_CLIENTS = [
       minGpuPerf: 80,
       noisePreference: 'normal',
       formFactor: ['ATX'],
-      hint: 'Streamer + 1440p Ultra: Ryzen 7 7800X3D / 9800X3D + RTX 4070 Ti Super / 4080 + 32GB DDR5 + NVMe Gen4 2TB. AIO 280/360 para mantener temperatura baja.'
+      hint: 'Streamerra + 1440p Ultra: Ryzen 7 7800X3D / 9800X3D + RTX 4070 Ti Super / 4080 + 32GB DDR5 + NVMe Gen4 2TB. AIO 280/360 tenperatura baxu mantentzeko.'
     }
   },
   {
@@ -252,11 +252,11 @@ const PC_CLIENTS = [
     avatar: '🎨',
     name: 'Sandra',
     age: 35,
-    context: 'Trabajo Creativo',
-    job: 'Diseñadora gráfica y editora de vídeo 4K',
+    context: 'Sormen-lana',
+    job: 'Diseinatzaile grafikoa eta 4K bideo-editorea',
     budget: 2800,
-    needs: 'Necesito un PC para edición de vídeo 4K en DaVinci Resolve y Premiere Pro. Algo de modelado 3D ocasional.',
-    longText: 'Trabajo en Premiere y DaVinci todo el día con material 4K, multipista, color grading. También uso Blender para algunos proyectos. Necesito MUCHA RAM (64 GB), muchos núcleos en CPU, GPU con bastante VRAM y un SSD super rápido para los scratch disks. No me importa el ruido, está en mi estudio.',
+    needs: '4K bideoa DaVinci Resolve eta Premiere Pro-n editatzeko PC bat behar dut. Noizbehinka 3D modelatze pixka bat.',
+    longText: 'Egun osoan Premiere eta DaVinci-rekin egiten dut lan 4K materialarekin: pista anitz, kolore-zuzenketa. Proiektu batzuetarako Blender ere erabiltzen dut. RAM ASKO behar dut (64 GB), CPU nukleo asko, VRAM nahikoa duen GPU bat eta SSD super azkar bat scratch diskoetarako. Zarata ez zait axola, nire estudioan dago.',
     requirements: {
       maxBudget: 2900,
       minRam: 64,
@@ -266,7 +266,7 @@ const PC_CLIENTS = [
       minCores: 12,
       noisePreference: 'normal',
       formFactor: ['ATX'],
-      hint: 'Producción 4K: Ryzen 9 9950X / i7-14700K + 64GB DDR5 + RTX 4070 Ti Super (CUDA acelera Adobe) + NVMe Gen4 2TB+. PSU 850-1000W Gold.'
+      hint: '4K ekoizpena: Ryzen 9 9950X / i7-14700K + 64GB DDR5 + RTX 4070 Ti Super (CUDAk Adobe azkartzen du) + NVMe Gen4 2TB+. 850-1000W Gold elikatze-iturria.'
     }
   },
   {
@@ -274,11 +274,11 @@ const PC_CLIENTS = [
     avatar: '👨‍🏫',
     name: 'Don Bartolo',
     age: 58,
-    context: 'Aula de Informática',
-    job: 'Profesor de SMR',
+    context: 'Informatika gela',
+    job: 'SMRko irakaslea',
     budget: 750,
-    needs: 'PC para aula de FP que tenga buena CPU multihilo (los alumnos virtualizan mucho) y suficiente RAM. Sin GPU dedicada.',
-    longText: 'Compañero, mira: tengo que comprar 20 PCs para mi aula. Cada alumno virtualiza 2-3 VMs simultáneamente (VirtualBox, Hyper-V). No necesitan jugar a nada, pero quiero MUCHOS NÚCLEOS para virtualización. 750€ por equipo. Que vaya silencioso, los chavales son ya bastante ruidosos.',
+    needs: 'LHko gela baterako PCa, hari anitzeko CPU ona (ikasleek asko birtualizatzen dute) eta RAM nahikoa dituena. GPU dedikaturik gabe.',
+    longText: 'Lankide, begira: 20 PC erosi behar ditut nire gelarako. Ikasle bakoitzak 2-3 makina birtual erabiltzen ditu aldi berean (VirtualBox, Hyper-V). Ez dute ezertara jokatu behar, baina birtualizaziorako NUKLEO ASKO nahi ditut. 750 € ekipo bakoitzeko. Isila izan dadila, mutikoek jada zarata nahikoa ateratzen dute.',
     requirements: {
       maxBudget: 800,
       minRam: 32,
@@ -288,7 +288,7 @@ const PC_CLIENTS = [
       minCores: 8,
       noisePreference: 'silent',
       formFactor: ['mATX', 'ATX'],
-      hint: 'Virtualización: necesitas núcleos y RAM. Ryzen 7 7700 / i5-14600K + 32GB + iGPU es ideal. Skip GPU dedicada, ahorra dinero.'
+      hint: 'Birtualizazioa: nukleoak eta RAM behar dituzu. Ryzen 7 7700 / i5-14600K + 32GB + iGPU ezin hobea da. Ahaztu GPU dedikatua, aurreztu dirua.'
     }
   },
   {
@@ -296,11 +296,11 @@ const PC_CLIENTS = [
     avatar: '🛋',
     name: 'Quique',
     age: 41,
-    context: 'Personal / Salón',
-    job: 'Padre de familia',
+    context: 'Pertsonala / Egongela',
+    job: 'Familiako aita',
     budget: 550,
-    needs: 'PC para el salón que sirva como Plex/Jellyfin server y para Netflix/Disney+ en 4K HDR.',
-    longText: 'Quiero algo que vaya en el mueble del salón, no muy ruidoso. Lo principal: servirá pelis 4K HDR a la tele por Plex y a veces correrá Jellyfin. Que sea pequeño (Mini-ITX si puede ser), eficiente en consumo (consume 24/7) y que NO haga ruido. No juego.',
+    needs: 'Egongelarako PCa, Plex/Jellyfin zerbitzari gisa eta Netflix/Disney+ 4K HDR-n ikusteko.',
+    longText: 'Egongelako altzarian sartuko den zerbait nahi dut, ez oso zaratatsua. Nagusiki: 4K HDR filmak eramango dizkio telebistari Plex bidez, eta batzuetan Jellyfin ere bai. Txikia izan dadila (Mini-ITX ahal bada), kontsumoan eraginkorra (24/7 dago piztuta) eta zaratarik EZ dezala atera. Ez dut jokatzen.',
     requirements: {
       maxBudget: 600,
       minRam: 16,
@@ -309,7 +309,7 @@ const PC_CLIENTS = [
       preferIGPU: true,
       noisePreference: 'silent',
       formFactor: ['ITX', 'mATX'],
-      hint: 'HTPC silencioso: Mini-ITX + Ryzen 5 7600 (iGPU AMD soporta AV1) + 16GB + HDD grande para Plex + caja ITX. Fuente 450-550W silenciosa.'
+      hint: 'HTPC isila: Mini-ITX + Ryzen 5 7600 (AMD iGPUak AV1 onartzen du) + 16GB + HDD handia Plexerako + ITX kaxa. 450-550W-eko iturri isila.'
     }
   },
   {
@@ -317,11 +317,11 @@ const PC_CLIENTS = [
     avatar: '🤖',
     name: 'Iván',
     age: 31,
-    context: 'IA / Machine Learning',
-    job: 'Ingeniero de ML',
+    context: 'AA / Machine Learning',
+    job: 'ML ingeniaria',
     budget: 3500,
-    needs: 'Entreno modelos de IA y corro LLMs locales (Llama 70B). Necesito MUCHÍSIMA VRAM y CPU potente.',
-    longText: 'Necesito un PC para entrenar redes neuronales y servir LLMs como Llama 70B en local. Lo crítico: VRAM (mínimo 24GB en GPU), RAM 64GB, CPU multihilo. Y un SSD enorme y rápido para datasets. No me importa el precio si está bien gastado.',
+    needs: 'AA ereduak entrenatzen ditut eta LLMak lokalean exekutatzen (Llama 70B). VRAM IZUGARRI eta CPU indartsua behar ditut.',
+    longText: 'Sare neuronalak entrenatzeko eta Llama 70B bezalako LLMak lokalean zerbitzatzeko PC bat behar dut. Funtsezkoa: VRAM (GPUan gutxienez 24GB), 64GB RAM, hari anitzeko CPUa. Eta datu-multzoetarako SSD erraldoi eta azkar bat. Prezioa ez zait axola ondo gastatuta badago.',
     requirements: {
       maxBudget: 3600,
       minRam: 64,
@@ -332,7 +332,7 @@ const PC_CLIENTS = [
       minCores: 12,
       noisePreference: 'normal',
       formFactor: ['ATX'],
-      hint: 'IA local exige VRAM. RTX 4090/5090 (24-32GB), Ryzen 9 9950X o i9-14900K, 64GB DDR5, NVMe Gen5. PSU 1000W+.'
+      hint: 'AA lokalak VRAM eskatzen du. RTX 4090/5090 (24-32GB), Ryzen 9 9950X edo i9-14900K, 64GB DDR5, NVMe Gen5. 1000W+ iturria.'
     }
   },
   {
@@ -340,11 +340,11 @@ const PC_CLIENTS = [
     avatar: '☕',
     name: 'Lola',
     age: 52,
-    context: 'Pequeño negocio',
-    job: 'Dueña de cafetería',
+    context: 'Negozio txikia',
+    job: 'Kafetegiko jabea',
     budget: 400,
-    needs: 'PC para el TPV de mi cafetería. Solo necesita ir bien con un software de gestión y poco más.',
-    longText: 'Mi PC del bar tiene 12 años y ya petardea. Solo lo uso para el TPV (un programa muy básico de Microsoft que gestiona ventas), imprimir tickets y poco más. No tengo presupuesto para fardar. Que sea barato pero que no se rompa en 2 años.',
+    needs: 'Nire kafetegiko salmenta-terminalerako (TPV) PCa. Kudeaketa-programa batekin ondo ibiltzea besterik ez du behar.',
+    longText: 'Tabernako nire PCak 12 urte ditu eta dagoeneko txarto dabil. TPVrako bakarrik erabiltzen dut (salmentak kudeatzen dituen Microsoft-en programa oso sinple bat), tiketak inprimatzeko eta gutxi gehiago. Ez daukat aurrekonturik harrotzeko. Merkea izan dadila, baina 2 urtean apurtu ez dadila.',
     requirements: {
       maxBudget: 450,
       minRam: 8,
@@ -353,7 +353,7 @@ const PC_CLIENTS = [
       preferIGPU: true,
       noisePreference: 'silent',
       formFactor: ['mATX', 'ITX'],
-      hint: 'Equipo TPV: lo más básico. i3-12100 / Ryzen 3 5600G + 8-16GB + SSD SATA 500GB. Fuente Bronze de 450W. Sin GPU.'
+      hint: 'TPV ekipoa: oinarrizkoena. i3-12100 / Ryzen 3 5600G + 8-16GB + 500GB-ko SSD SATA. 450W-eko Bronze iturria. GPUrik gabe.'
     }
   },
 
@@ -364,11 +364,11 @@ const PC_CLIENTS = [
     avatar: '📐',
     name: 'Nuria',
     age: 24,
-    context: 'Estudiante Arquitectura',
-    job: 'Estudiante Máster Arquitectura',
+    context: 'Arkitektura ikaslea',
+    job: 'Arkitektura masterreko ikaslea',
     budget: 1400,
-    needs: 'AutoCAD, Revit, Rhino y SketchUp. Renders 3D ocasionales. NO juegos.',
-    longText: 'Hola, soy estudiante de arquitectura. Uso AutoCAD y Revit (Autodesk) todo el día, y a veces hago renders 3D en V-Ray o Lumion. Los proyectos pueden ser MUY pesados (modelos de edificios enteros con muebles). Necesito un PC que mueva esto sin sufrir. No juego, no necesito ninguna pijada de RGB.',
+    needs: 'AutoCAD, Revit, Rhino eta SketchUp. Noizbehinkako 3D renderrak. Jokorik EZ.',
+    longText: 'Kaixo, arkitektura ikaslea naiz. Egun osoan AutoCAD eta Revit (Autodesk) erabiltzen ditut, eta batzuetan 3D renderrak egiten ditut V-Ray edo Lumion-en. Proiektuak OSO astunak izan daitezke (eraikin osoen ereduak altzariekin). Hau sufritu gabe mugituko duen PC bat behar dut. Ez dut jokatzen, ez dut RGB apaingarririk behar.',
     requirements: {
       maxBudget: 1500,
       minRam: 32,
@@ -378,7 +378,7 @@ const PC_CLIENTS = [
       minCores: 8,
       noisePreference: 'normal',
       formFactor: ['ATX', 'mATX'],
-      hint: 'CAD necesita CPU monohilo fuerte + VRAM en GPU. Ryzen 7 7800X3D / i5-14600K + RTX 4070 (CUDA acelera V-Ray) + 32GB DDR5 + NVMe 1TB.'
+      hint: 'CADak hari bakarreko CPU indartsua + GPUan VRAM behar ditu. Ryzen 7 7800X3D / i5-14600K + RTX 4070 (CUDAk V-Ray azkartzen du) + 32GB DDR5 + NVMe 1TB.'
     }
   },
 
@@ -387,11 +387,11 @@ const PC_CLIENTS = [
     avatar: '👴',
     name: 'Don Pepe',
     age: 78,
-    context: 'Personal jubilado',
-    job: 'Jubilado',
+    context: 'Pertsonala / Erretiratua',
+    job: 'Erretiratua',
     budget: 350,
-    needs: 'Ver YouTube, leer noticias, hablar por videollamada con los nietos. Nada más.',
-    longText: 'Hijo, no quiero gastar mucho. Solo veo vídeos, leo el periódico online y por las tardes hago videollamada con los nietos. Mi PC actual de 2010 ya no aguanta YouTube en HD. Que sea fácil de usar y muy barato. ¿De acuerdo?',
+    needs: 'YouTube ikusi, berriak irakurri, bilobekin bideo-deia egin. Besterik ez.',
+    longText: 'Seme, ez dut asko gastatu nahi. Bideoak ikusi, egunkaria online irakurri eta arratsaldeetan bilobekin bideo-deia egiten dut, besterik ez. 2010eko nire PCak jada ez du YouTube HD-n eusten. Erabiltzeko erraza eta oso merkea izan dadila. Ados?',
     requirements: {
       maxBudget: 400,
       minRam: 8,
@@ -400,7 +400,7 @@ const PC_CLIENTS = [
       preferIGPU: true,
       noisePreference: 'silent',
       formFactor: ['mATX', 'ITX'],
-      hint: 'Equipo ofimática básica + YouTube. i3-12100 / Ryzen 3 5600G + 8GB + SSD SATA 240GB. Fuente Bronze 450W. Sin GPU dedicada.'
+      hint: 'Oinarrizko ofimatika + YouTube. i3-12100 / Ryzen 3 5600G + 8GB + 240GB-ko SSD SATA. 450W-eko Bronze iturria. GPU dedikaturik gabe.'
     }
   },
 
@@ -409,11 +409,11 @@ const PC_CLIENTS = [
     avatar: '🎙',
     name: 'Pablo "ZPablos"',
     age: 26,
-    context: 'Streaming profesional',
-    job: 'Streamer Twitch full-time',
+    context: 'Streaming profesionala',
+    job: 'Lanaldi osoko Twitch streamerra',
     budget: 3200,
-    needs: 'Streaming 4K a 60fps mientras juego AAA a 1440p Ultra. Multitarea agresiva.',
-    longText: 'Soy streamer profesional de Twitch. Vivo de esto. Necesito jugar a juegos AAA en 1440p Ultra mientras hago streaming 4K60. Multitarea brutal: 5 navegadores, OBS, Discord, Spotify, Twitch Studio... y todo sin lag. La calidad del stream es mi sueldo. Que sea TOP y silencioso porque el micro lo capta todo.',
+    needs: '4K streaming 60fps-ra AAA jokoetan 1440p Ultra-n jokatzen dudan bitartean. Multiataza bortitza.',
+    longText: 'Twitch-eko streamer profesionala naiz. Honetatik bizi naiz. AAA jokoetan 1440p Ultra-n jokatu behar dut 4K60-n streaming egiten dudan bitartean. Multiataza ikaragarria: 5 nabigatzaile, OBS, Discord, Spotify, Twitch Studio... eta dena lag-ik gabe. Streamaren kalitatea nire soldata da. ONENA eta isila izan dadila, mikrofonoak dena jasotzen baitu.',
     requirements: {
       maxBudget: 3300,
       minRam: 64,
@@ -424,7 +424,7 @@ const PC_CLIENTS = [
       minCores: 12,
       noisePreference: 'silent',
       formFactor: ['ATX'],
-      hint: 'Stream + game: muchos núcleos, mucha RAM, GPU bestia con NVENC. Ryzen 9 9950X / i9-14900K + RTX 4080 Super (NVENC) + 64GB DDR5 + NVMe Gen4 2TB. AIO 360mm.'
+      hint: 'Streama + jokoa: nukleo asko, RAM asko, NVENCdun GPU izugarria. Ryzen 9 9950X / i9-14900K + RTX 4080 Super (NVENC) + 64GB DDR5 + NVMe Gen4 2TB. 360mm-ko AIO.'
     }
   },
 
@@ -433,11 +433,11 @@ const PC_CLIENTS = [
     avatar: '📷',
     name: 'Sara',
     age: 33,
-    context: 'Fotógrafa freelance',
-    job: 'Fotógrafa de bodas y eventos',
+    context: 'Argazkilari autonomoa',
+    job: 'Ezkontza eta ekitaldietako argazkilaria',
     budget: 1800,
-    needs: 'Adobe Lightroom + Photoshop con archivos RAW de 50 MP. Backup masivo.',
-    longText: 'Edito miles de fotos RAW por boda. Lightroom necesita MUCHA RAM y un SSD rápido para previsualizar. Photoshop con archivos 100 MP+ a veces. Necesito mucho almacenamiento porque guardo backups de cada boda. No juego, pero quiero buen color en pantalla.',
+    needs: 'Adobe Lightroom + Photoshop 50 MP-ko RAW fitxategiekin. Babeskopia masiboak.',
+    longText: 'Ezkontza bakoitzeko milaka RAW argazki editatzen ditut. Lightroom-ek RAM ASKO eta SSD azkar bat behar ditu aurrebistetarako. Batzuetan Photoshop 100 MP baino gehiagoko fitxategiekin. Biltegiratze asko behar dut ezkontza bakoitzaren babeskopiak gordetzen ditudalako. Ez dut jokatzen, baina pantailan kolore ona nahi dut.',
     requirements: {
       maxBudget: 1900,
       minRam: 32,
@@ -447,7 +447,7 @@ const PC_CLIENTS = [
       minCores: 8,
       noisePreference: 'silent',
       formFactor: ['ATX'],
-      hint: 'Lightroom adora RAM y SSD rápido. CPU multihilo modera ayuda. Ryzen 7 7800X3D / i7-14700K + RTX 4060 Ti 16GB + 32GB DDR5 + NVMe Gen4 2TB + HDD 4TB para backups.'
+      hint: 'Lightroom-ek RAM eta SSD azkarra maite ditu. Hari anitzeko CPU moderatuak laguntzen du. Ryzen 7 7800X3D / i7-14700K + RTX 4060 Ti 16GB + 32GB DDR5 + NVMe Gen4 2TB + 4TB-ko HDD babeskopietarako.'
     }
   },
 
@@ -456,11 +456,11 @@ const PC_CLIENTS = [
     avatar: '🧪',
     name: 'Dr. Aritz',
     age: 39,
-    context: 'Investigación biomédica',
-    job: 'Investigador genómica',
+    context: 'Ikerketa biomedikoa',
+    job: 'Genomikako ikertzailea',
     budget: 4500,
-    needs: 'Procesamiento de datos masivos, simulación biomédica, deep learning con CUDA.',
-    longText: 'Trabajo con datasets genómicos de 100+ GB. Uso TensorFlow y PyTorch con CUDA para análisis con redes neuronales. Necesito MUCHA RAM, GPU con mucha VRAM, y CPU para preprocesamiento paralelo. El presupuesto es generoso, lo paga la beca.',
+    needs: 'Datu masiboen prozesamendua, simulazio biomedikoa, deep learning CUDArekin.',
+    longText: '100 GB baino gehiagoko datu-multzo genomikoekin egiten dut lan. TensorFlow eta PyTorch erabiltzen ditut CUDArekin sare neuronalen bidezko analisietarako. RAM ASKO, VRAM askoko GPUa eta aurreprozesamendu paralelorako CPUa behar ditut. Aurrekontua eskuzabala da, bekak ordaintzen du.',
     requirements: {
       maxBudget: 4700,
       minRam: 128,
@@ -471,7 +471,7 @@ const PC_CLIENTS = [
       minCores: 16,
       noisePreference: 'normal',
       formFactor: ['ATX'],
-      hint: 'Research ML: VRAM + RAM + cores. Ryzen 9 9950X + RTX 5090 (32GB VRAM) + 96GB DDR5 + NVMe Gen5 + NVMe Gen4 secundario. PSU 1200W+ Platinum.'
+      hint: 'ML ikerketa: VRAM + RAM + nukleoak. Ryzen 9 9950X + RTX 5090 (32GB VRAM) + 96GB DDR5 + NVMe Gen5 + bigarren NVMe Gen4. 1200W+ Platinum iturria.'
     }
   },
 
@@ -480,11 +480,11 @@ const PC_CLIENTS = [
     avatar: '🎚',
     name: 'Adrián',
     age: 30,
-    context: 'Estudio musical',
-    job: 'Productor musical',
+    context: 'Musika estudioa',
+    job: 'Musika ekoizlea',
     budget: 2200,
-    needs: 'DAW (Cubase, Pro Tools, Ableton) con 100+ pistas, latencia ultra baja, MUY silencioso.',
-    longText: 'Tengo un estudio pequeño. Uso Pro Tools y Cubase con sesiones de 100+ pistas, plugins VST muy pesados (Kontakt, Omnisphere). Necesito MUCHA RAM y latencia ULTRA BAJA, lo que significa CPU monohilo fuerte. Y SILENCIO, mucho silencio. El micro pilla cualquier ruido.',
+    needs: 'DAW (Cubase, Pro Tools, Ableton) 100+ pistarekin, latentzia oso baxua, OSO isila.',
+    longText: 'Estudio txiki bat daukat. Pro Tools eta Cubase erabiltzen ditut 100+ pistako saioekin eta VST plugin oso astunekin (Kontakt, Omnisphere). RAM ASKO eta latentzia OSO BAXUA behar ditut, eta horrek hari bakarreko CPU indartsua esan nahi du. Eta ISILTASUNA, isiltasun handia. Mikrofonoak edozein zarata harrapatzen du.',
     requirements: {
       maxBudget: 2300,
       minRam: 64,
@@ -494,7 +494,7 @@ const PC_CLIENTS = [
       minCores: 12,
       noisePreference: 'silent',
       formFactor: ['ATX'],
-      hint: 'DAW: monohilo + RAM + silencio. Ryzen 7 9700X / i7-14700K (no F, con iGPU) + 64GB DDR5 + NVMe Gen4 2TB + AIO 360 silencioso + fuente fanless o eficiente. NO GPU dedicada (genera ruido y consume).'
+      hint: 'DAW: hari bakarra + RAM + isiltasuna. Ryzen 7 9700X / i7-14700K (ez F, iGPUduna) + 64GB DDR5 + NVMe Gen4 2TB + 360-ko AIO isila + haizagailurik gabeko edo iturri eraginkorra. GPU dedikaturik EZ (zarata sortzen du eta kontsumitzen du).'
     }
   },
 
@@ -503,11 +503,11 @@ const PC_CLIENTS = [
     avatar: '🎮',
     name: 'Hugo',
     age: 12,
-    context: 'Personal / Niño',
-    job: 'Estudiante 6º Primaria',
+    context: 'Pertsonala / Haurra',
+    job: 'Lehen Hezkuntzako 6. mailako ikaslea',
     budget: 700,
-    needs: 'Quiero jugar a Minecraft, Roblox, Fortnite y mods. Y hacer trabajos del cole.',
-    longText: '¡Hola! Quiero un PC para jugar con mis amigos. Sobre todo Minecraft con shaders y muchos mods, Roblox, Fortnite, y a veces algún juego nuevo. Mis padres me han dado 700€ y dicen que es MUCHO. Que sea para 4-5 años.',
+    needs: 'Minecraft, Roblox, Fortnite eta modetara jokatu nahi dut. Eta eskolako lanak egin.',
+    longText: 'Kaixo! Lagunekin jokatzeko PC bat nahi dut. Batez ere Minecraft shaderrekin eta mod askorekin, Roblox, Fortnite, eta batzuetan joko berriren bat. Gurasoek 700 € eman dizkidate eta ASKO dela diote. 4-5 urterako izan dadila.',
     requirements: {
       maxBudget: 750,
       minRam: 16,
@@ -516,7 +516,7 @@ const PC_CLIENTS = [
       minGpuPerf: 45,
       noisePreference: 'normal',
       formFactor: ['ATX', 'mATX'],
-      hint: 'Gaming juvenil 1080p. Ryzen 5 7600 / i5-12400 + RTX 4060 / RX 7600 + 16GB DDR5 + NVMe 1TB. Buena base que evolucionará bien.'
+      hint: 'Gaztetxoentzako gaming 1080p-n. Ryzen 5 7600 / i5-12400 + RTX 4060 / RX 7600 + 16GB DDR5 + NVMe 1TB. Ondo eboluzionatuko duen oinarri ona.'
     }
   },
 
@@ -525,11 +525,11 @@ const PC_CLIENTS = [
     avatar: '👨‍💻',
     name: 'Iker',
     age: 29,
-    context: 'Desarrollo software',
-    job: 'Freelance backend developer',
+    context: 'Software garapena',
+    job: 'Backend garatzaile autonomoa',
     budget: 1700,
-    needs: 'Docker con 5-10 contenedores, IDEs pesados, compilaciones rápidas. Multimonitor.',
-    longText: 'Soy desarrollador backend. Trabajo con Docker, Kubernetes locales, microservicios. Compilo C++ y Rust. Uso 2-3 IDEs a la vez (IntelliJ, VS Code, DataGrip). 32GB de RAM es lo mínimo. Y multimonitor: 3 pantallas mínimo. No juego mucho pero ocasional.',
+    needs: 'Docker 5-10 edukiontzirekin, IDE astunak, konpilazio azkarrak. Pantaila anitz.',
+    longText: 'Backend garatzailea naiz. Docker, Kubernetes lokala eta mikrozerbitzuekin egiten dut lan. C++ eta Rust konpilatzen ditut. 2-3 IDE erabiltzen ditut aldi berean (IntelliJ, VS Code, DataGrip). 32GB RAM da gutxienekoa. Eta pantaila anitz: gutxienez 3 pantaila. Ez dut asko jokatzen, noizean behin baino ez.',
     requirements: {
       maxBudget: 1800,
       minRam: 32,
@@ -539,7 +539,7 @@ const PC_CLIENTS = [
       minCores: 12,
       noisePreference: 'silent',
       formFactor: ['ATX'],
-      hint: 'Dev: cores + RAM + I/O. Ryzen 9 9700X / i7-14700KF + RTX 4060 / Arc B580 + 32GB DDR5 + NVMe Gen4 2TB. PSU eficiente y silenciosa.'
+      hint: 'Garapena: nukleoak + RAM + I/O. Ryzen 9 9700X / i7-14700KF + RTX 4060 / Arc B580 + 32GB DDR5 + NVMe Gen4 2TB. Iturri eraginkor eta isila.'
     }
   },
 
@@ -548,11 +548,11 @@ const PC_CLIENTS = [
     avatar: '🥽',
     name: 'Eneko',
     age: 27,
-    context: 'VR Enthusiast',
-    job: 'Ingeniero industrial',
+    context: 'Errealitate birtualaren zalea',
+    job: 'Industria ingeniaria',
     budget: 2500,
-    needs: 'Meta Quest 3 PCVR + Steam VR. Half-Life Alyx, simuladores de vuelo en VR.',
-    longText: 'Soy fanático del VR. Tengo un Meta Quest 3 que conecto al PC para PCVR. Quiero VR a máxima resolución sin lag: Half-Life Alyx, sims de vuelo (DCS, MS Flight Sim), Beat Saber competitivo. Necesito GPU muy potente porque VR exige el doble que monitor.',
+    needs: 'Meta Quest 3 PCVR + Steam VR. Half-Life Alyx, hegaldi-simulagailuak VRn.',
+    longText: 'VRren zale amorratua naiz. Meta Quest 3 bat daukat eta PCra konektatzen dut PCVRrako. Bereizmen maximoan VR nahi dut lag-ik gabe: Half-Life Alyx, hegaldi-simulagailuak (DCS, MS Flight Sim), Beat Saber lehiakorra. GPU oso indartsua behar dut, VRk monitore batek baino bi aldiz gehiago eskatzen duelako.',
     requirements: {
       maxBudget: 2600,
       minRam: 32,
@@ -562,7 +562,7 @@ const PC_CLIENTS = [
       minGpuPerf: 85,
       noisePreference: 'normal',
       formFactor: ['ATX'],
-      hint: 'VR exige GPU + CPU buenos. Ryzen 7 7800X3D / 9800X3D + RTX 4070 Ti Super / 4080 + 32GB DDR5 + NVMe Gen4 2TB. AIO 280/360 recomendado.'
+      hint: 'VRk GPU eta CPU onak eskatzen ditu. Ryzen 7 7800X3D / 9800X3D + RTX 4070 Ti Super / 4080 + 32GB DDR5 + NVMe Gen4 2TB. 280/360-ko AIO gomendatua.'
     }
   },
 
@@ -571,11 +571,11 @@ const PC_CLIENTS = [
     avatar: '🧓',
     name: 'Doña Begoña',
     age: 71,
-    context: 'Personal / Videollamadas',
-    job: 'Jubilada',
+    context: 'Pertsonala / Bideo-deiak',
+    job: 'Erretiratua',
     budget: 300,
-    needs: 'Solo Zoom/Skype para hablar con los hijos en Argentina. Algo de correo.',
-    longText: 'Hijo, no entiendo de informática. Solo quiero hablar con mis hijos por Zoom. Y a veces leer el correo. NADA MÁS. Mi PC actual ya está muy viejito. Que sea barato y FÁCIL.',
+    needs: 'Zoom/Skype bakarrik, Argentinan dauden seme-alabekin hitz egiteko. Eta posta pixka bat.',
+    longText: 'Seme, ez dut informatikatik ezer ulertzen. Seme-alabekin Zoom bidez hitz egin nahi dut, besterik ez. Eta batzuetan posta irakurri. BESTERIK EZ. Oraingo nire PCa oso zahartuta dago. Merkea eta ERRAZA izan dadila.',
     requirements: {
       maxBudget: 350,
       minRam: 8,
@@ -584,7 +584,7 @@ const PC_CLIENTS = [
       preferIGPU: true,
       noisePreference: 'silent',
       formFactor: ['mATX', 'ITX'],
-      hint: 'Equipo mínimo. i3-12100 / Ryzen 3 5600G + 8GB + SSD SATA 240GB. Fuente Bronze 450W. Cero adornos.'
+      hint: 'Gutxieneko ekipoa. i3-12100 / Ryzen 3 5600G + 8GB + 240GB-ko SSD SATA. 450W-eko Bronze iturria. Apaingarririk ez.'
     }
   }
 ];
