@@ -166,7 +166,7 @@ function pasahitzaAldatu() {
 // [nav tab to open first (or null), text]. Kept as data so each portal's tour is easy to edit.
 const GIDA = {
   irakaslea: [
-    ['Matxurak', '1/5 · <b>Matxurak</b>: hemen kudeatzen dira matxura guztiak. Lehen aldian, sakatu «Inportatu katalogoa» eta aukeratu <code>katalogoa.json</code> (36 matxura).'],
+    ['Matxurak', '1/5 · <b>Matxurak</b>: hemen kudeatzen dira matxura guztiak. Lehen aldian, sakatu «Inportatu katalogoa» eta aukeratu <code>katalogoa.json</code>.'],
     ['Matxurak', '2/5 · <b>Esleitu</b>: sakatu lerro bat, markatu taldeak eta «Esleitu». Fitxan bertan: <b>iraupena</b> (1-5 egun) eta <b>historia</b> (zein taldek konpondu duen).'],
     ['Entregak', '3/5 · <b>Entregak</b>: esleipen guztiak eta haien egoera. Sakatu lerro bat ibilbidea, fitxategiak eta ebazpen eredua ikusteko, eta jarri nota eta bezeroaren aurpegia (1-4): biek ematen dute prestigioa.'],
     ['Matxurak', '4/5 · <b>Bezeroen matxurak</b>: ikasle edo irakasleek «📨 Matxura bidali» fitxatik bidalitakoak hemen agertzen dira, 🆕 ikurrarekin eta goian. Esleitu talde bati.'],
@@ -297,7 +297,7 @@ async function taldearenak() {
     if (!el) return;
     const u = hila.getFullYear(), h = hila.getMonth(), hutsuneak = (new Date(u, h, 1).getDay() + 6) % 7, egunak = new Date(u, h + 1, 0).getDate();
     const gaur = new Date().toDateString(), irekiak = zer.filter(e => e.egoera !== 'ebaluatua' && muga(e));
-    el.innerHTML = `<header><button data-hil="-1" aria-label="Aurreko hilabetea">‹</button><b>${hila.toLocaleDateString('eu', { month: 'long', year: 'numeric' })}</b>
+    el.innerHTML = `<header><button data-hil="-1" aria-label="Aurreko hilabetea">‹</button><b>${hila.getFullYear()}ko ${'urtarrila otsaila martxoa apirila maiatza ekaina uztaila abuztua iraila urria azaroa abendua'.split(' ')[hila.getMonth()]}</b>
         <button data-hil="1" aria-label="Hurrengo hilabetea">›</button></header>
       <div class="egunak">${['al', 'ar', 'az', 'og', 'or', 'lr', 'ig'].map(x => `<small>${x}</small>`).join('')}${'<span></span>'.repeat(hutsuneak)}
       ${Array.from({ length: egunak }, (_, i) => { const d = new Date(u, h, i + 1), es = irekiak.filter(e => muga(e).toDateString() === d.toDateString());
