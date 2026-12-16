@@ -2,7 +2,7 @@
 
 Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikastola. Hay tres portales: **Taldea** (grupos t1–t5: resuelven las averías y las entregan), **Bezeroa** (cualquiera da parte de una avería) e **Irakaslea** (crea las matxurak, las asigna, corrige y pone nota).
 
-**Antes de nada, lee `bitacora.md` (el historial) y `hobekuntzak.md` (las ideas que el usuario ha marcado).**
+**Antes de nada, lee `bitacora.md` (el historial), `GRAN PETICIÓN.md` (la petición grande y su estado) y `hobekuntzak.md` (las ideas que el usuario ha marcado).** Mapa del código: `graphify-out/GRAPH_REPORT.md` y `graph.html` (regenerar con `/graphify . --update`).
 
 ## Arquitectura
 - Web estática en GitHub Pages: https://igorhermoso1.github.io/matxura-simulator/ (repo público `igorhermoso1/matxura-simulator`, rama `main`).
@@ -19,7 +19,7 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
   - `laguntzailea.js`: el cubo de ayuda (preguntas frecuentes, sin IA).
   - `intzidentziak.js`: lista de ubicaciones del Google Form e importación CSV de incidencias reales.
 - `apps-script/intzidentziak.gs`: script del Google Form «Intzidentzia INFORMATIKOA» que envía cada respuesta al panel «🏫 Intzidentziak» (el token secreto NO se sube).
-- `proba/`: `npm test` (RLS, sarea, pc, laguntzailea).
+- `proba/`: `npm test` (RLS, sarea, pc, laguntzailea, intzidentziak).
 - `katalogoa.json`: **local, en .gitignore** (contiene las soluciones). El profesor lo importa desde «Matxurak».
 
 ## Normas
@@ -32,5 +32,7 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 - En cada despliegue, subir el `?v=` de `app.js` y `style.css` en `index.html` (si no, GitHub Pages sirve el código viejo hasta 10 min).
 
 ## Skills del proyecto
-- `bitakora`: añadir una entrada a `bitacora.md` al acabar cada tarea.
+- `bitacora` (global, `~/.claude/skills/bitacora`): entrada detallada en `bitacora.md` al acabar cada tarea.
+- `donde-estamos` (global): repaso del estado. Al abrir sesión, el hook `~/.claude/hooks/egoera.mjs` ya muestra las últimas entradas.
+- `design-md` (global): sacar el sistema de diseño de una web de referencia a `DESIGN.md` y adaptarlo a Harrobia.
 - `matxura-berria`: añadir una matxura a `katalogoa.json`.

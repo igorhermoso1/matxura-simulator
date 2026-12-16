@@ -1,0 +1,8 @@
+# Decorative media: no knowledge for the graph (and images cost one vision call each)
+irudiak/
+bideoak/
+*.png
+*.jpg
+*.webp
+*.gif
+*.mp4

@@ -10,3 +10,24 @@ estudio_viabilidad.md
 transkripzioa.md
 proba/node_modules/
 irudiak/piezak/hoja.png
+# Secrets and local connector config: never in the public repo
+.mcp.json
+*[Tt]okken*
+*[Tt]oken*.txt
+*secret*
+*sekretu*
+# Internal working documents (not part of the published web)
+GRAN PETICI*
+Gran_petici*
+Guia Web Des*
+documentacion/
+hobekuntzak.md
+ikerketak.md
+DESIGN*.md
+diseinua/
+
+# MemPalace per-project files (issue #185)
+mempalace.yaml
+entities.json
+graphify-out/
+MANUAL-*.docx
