@@ -102,7 +102,7 @@ async function hasi() {
   fitxak = {
     taldea: [['Gure matxurak', taldearenak], ['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
     bezeroa: [['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
-    irakaslea: [['Entregak', entregak], ['Matxurak', matxurak], ['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
+    irakaslea: [['Entregak', entregak], ['Matxurak', matxurak], ['🧰 Tresnak', tresnak]],
   }[ni.rola];
   $('#nab').innerHTML = fitxak.map(([t], i) => `<button data-i="${i}">${t}</button>`).join('') +
     `<button id="gida-btn" title="Urratsez urratseko gida">❔ Gida</button><span class="ni">${esc(ni.izena)}</span><button id="irten">Irten</button>`;
@@ -126,7 +126,7 @@ function saioa() {
     <button class="nagusia">Sartu</button>
     <p class="laguntza">👥 <b>Taldeak:</b> idatzi taldearen kodea (<code>t1</code>, <code>t2</code>…).<br>
       🧑‍🏫 <b>Irakasleak eta bezeroak:</b> idatzi posta osoa.<br>
-      📨 Matxura bat jakinarazi nahi duzu? Edozein kontuk du «Matxura bidali» fitxa; konturik ez baduzu, eskatu irakasleari.</p>
+      📨 Matxura bat jakinarazi nahi duzu? Bezero eta talde kontuek «Matxura bidali» fitxa dute; konturik ez baduzu, eskatu irakasleari.</p>
   </form>`;
   $('#f').onsubmit = ev => {
     ev.preventDefault();
@@ -169,7 +169,7 @@ const GIDA = {
     ['Matxurak', '1/5 · <b>Matxurak</b>: hemen kudeatzen dira matxura guztiak. Lehen aldian, sakatu «Inportatu katalogoa» eta aukeratu <code>katalogoa.json</code>.'],
     ['Matxurak', '2/5 · <b>Esleitu</b>: sakatu lerro bat, markatu taldeak eta «Esleitu». Fitxan bertan: <b>iraupena</b> (1-5 egun) eta <b>historia</b> (zein taldek konpondu duen).'],
     ['Entregak', '3/5 · <b>Entregak</b>: esleipen guztiak eta haien egoera. Sakatu lerro bat ibilbidea, fitxategiak eta ebazpen eredua ikusteko, eta jarri nota eta bezeroaren aurpegia (1-4): biek ematen dute prestigioa.'],
-    ['Matxurak', '4/5 · <b>Bezeroen matxurak</b>: ikasle edo irakasleek «📨 Matxura bidali» fitxatik bidalitakoak hemen agertzen dira, 🆕 ikurrarekin eta goian. Esleitu talde bati.'],
+    ['Matxurak', '4/5 · <b>Bezeroen matxurak</b>: bezeroek edo taldeek «📨 Matxura bidali» fitxatik bidalitakoak hemen agertzen dira, 🆕 ikurrarekin eta goian. Esleitu talde bati.'],
     ['🧰 Tresnak', '5/5 · <b>Tresnak</b>: sare-simulagailua (diagrama logikoa eta fisikoa), PC muntaia eta matxura praktika, aplikazioaren barruan. Taldeek matxura barrutik irekitzen dituzte eta emaitza entregari atxikitzen diote; zuk entregan ikusiko duzu (irudia + «🔍 Simulagailuan ireki»). Gida berriro: «❔ Gida».'],
   ],
   taldea: [
@@ -559,7 +559,7 @@ async function matxurak(argi, ireki) {
     ${taldeak.length ? '' : '<p class="oharra">⚠️ Ez dago talde-konturik. Sortu Supabase-n (Authentication → Add user): <code>t1@matxura.test</code>, <code>t2@matxura.test</code>…</p>'}
     ${berriak ? `<p class="oharra">🆕 <b>${berriak}</b> bezero-matxura berri esleitzeko (goian).</p>` : ''}
     <div class="tresna-barra">
-      <details class="txartela"><summary>➕ Matxura berria</summary>
+      <details class="txartela distira"><summary>➕ Matxura berria</summary>
         <form id="f">
           <label>Izenburua <input name="izenburua" required></label>
           <label>Bezeroa <input name="bezeroa" placeholder="Adib.: Miren, administrazioa"></label>

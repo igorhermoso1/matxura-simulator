@@ -444,3 +444,14 @@ body:has(main > .kargatzen) .kargatzen { color: var(--white); }
 ::-webkit-scrollbar-thumb:hover { background-size: 15px; }
 ::-webkit-scrollbar-corner { background: var(--sky-2); }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--red) var(--sky-2); } }
+
+/* «➕ Matxura berria»: botoi metaliko urdina, distira bat pasatzen zaio 4 s-ro, sakatu daitekeela adierazteko (irekita dagoenean gelditzen da). */
+.distira > summary { position: relative; overflow: hidden; list-style: none; padding: .6rem 1rem; border-radius: var(--r-s); color: var(--white);
+  background: linear-gradient(180deg, #1d4fa3 0%, var(--navy) 45%, #00225E 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), var(--hard); }
+.distira > summary::-webkit-details-marker { display: none; }
+.distira > summary::after { content: ""; position: absolute; inset: 0 auto 0 -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: skewX(-20deg); animation: distira 4s var(--ease) infinite; }
+.distira > summary:hover { background: linear-gradient(180deg, #ff4a66 0%, var(--red) 45%, #B3102B 100%); }
+.distira[open] > summary::after { animation: none; display: none; }
+@keyframes distira { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .distira > summary::after { display: none; } }
