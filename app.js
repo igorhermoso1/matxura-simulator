@@ -121,8 +121,8 @@ function saioa() {
     <img src="irudiak/menua.png" alt="" class="maskota">
     <h1>Matxura Simulator</h1>
     <p class="leloa">Benetako bezeroak, benetako matxurak. Sartu zure kontuarekin.</p>
-    <label>Erabiltzailea <input name="u" required autocomplete="username" placeholder="t1"></label>
-    <label>Pasahitza <input name="p" type="password" required autocomplete="current-password"></label>
+    <label>Erabiltzailea <input name="u" required autocomplete="username" placeholder="Erabiltzailea"></label>
+    <label>Pasahitza <input name="p" type="password" required autocomplete="current-password" placeholder="Pasahitza"></label>
     <button class="nagusia">Sartu</button>
     <p class="laguntza">👥 <b>Taldeak:</b> idatzi taldearen kodea (<code>t1</code>, <code>t2</code>…).<br>
       🧑‍🏫 <b>Irakasleak eta bezeroak:</b> idatzi posta osoa.<br>

@@ -435,3 +435,12 @@ body:has(.saioa, main .hasiera) { background: transparent; }
 body:has(.saioa) .saioa { box-shadow: 8px 8px 0 var(--sky); }
 body:has(main > .kargatzen) .kargatzen { color: var(--white); }
 @media (prefers-reduced-motion: reduce) { #atzealdea video { display: none; } }
+
+/* Scroll-barrak: Harrobia koloreak; tiradera = kubo gorria (Chromium/Edge/Safari). Firefoxek ez du irudirik onartzen: koloreak bakarrik. */
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track { background: var(--sky-2); }
+::-webkit-scrollbar-thumb { background: url(irudiak/kuboa-scroll.png) center / 12px no-repeat, var(--navy);
+  border: 2px solid var(--sky-2); border-radius: var(--r-s); min-height: 32px; }
+::-webkit-scrollbar-thumb:hover { background-size: 15px; }
+::-webkit-scrollbar-corner { background: var(--sky-2); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--red) var(--sky-2); } }

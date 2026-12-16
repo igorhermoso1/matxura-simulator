@@ -31,3 +31,6 @@ mempalace.yaml
 entities.json
 graphify-out/
 MANUAL-*.docx
+
+# Word lock files
+~$*
