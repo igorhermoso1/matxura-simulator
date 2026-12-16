@@ -690,8 +690,20 @@ function matxuraLeihoa(m, taldeak, zer, pcAukerak) {
         <td><button data-kendu="${e.id}" class="arriskua">Kendu</button></td></tr>`).join('')}</table>` : '<p>Oraindik talde bati ere ez.</p>'}
     ${libreak.length ? `<form id="esleitu"><fieldset><legend>Esleitu talde hauei</legend>
       ${libreak.map(t => `<label class="aukera"><input type="checkbox" value="${t.id}"> ${esc(t.izena)}</label>`).join('')}</fieldset>
-      <button class="nagusia">Esleitu hautatutakoei</button></form>` : '<p class="laguntza">Talde guztiek dute matxura hau.</p>'}`;
+      <button class="nagusia">Esleitu hautatutakoei</button></form>` : '<p class="laguntza">Talde guztiek dute matxura hau.</p>'}
+    <p><button data-ezabatu class="arriskua">🗑️ Matxura ezabatu</button></p>`;
   d.querySelector('[data-x]').onclick = () => d.close();
+  d.querySelector('[data-ezabatu]').onclick = () => {
+    const n = m.esleipenak.length;
+    if (!confirm(`${m.id} · ${m.izenburua}
+
+Betiko ezabatu? Ebazpen eredua${n ? ` eta ${n} esleipen (entregak eta notak barne)` : ''} ere ezabatuko dira. Ezin da desegin.`
+      + (m.jatorria === 'katalogoa' ? '\n\nKatalogoa berriro inportatzen bada, berriz agertuko da.' : ''))) return;
+    lanean(d, async () => {
+      ok(await sb.from('matxurak').delete().eq('id', m.id)); // esleipenak and ebazpenak go with it (on delete cascade)
+      d.close(); mezua(`🗑️ ${m.id} ezabatuta`, true); await matxurak();
+    });
+  };
   d.querySelector('#ebazpena').addEventListener('toggle', async ev => {
     const pre = ev.target.querySelector('pre');
     if (ev.target.open && pre.textContent === 'Kargatzen…')

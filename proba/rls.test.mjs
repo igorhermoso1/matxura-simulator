@@ -185,4 +185,9 @@ assert.equal((await gisa(ira, `select * from enpresak`)).length, 1);
 const sk4 = await gisa(t2, `select * from sailkapena()`);
 assert.deepEqual(sk4.map(r => [r.taldea, r.enpresa, +r.konponduta, +r.prestigioa]), [['T1', 'Bit Konponketak', 3, 255], ['T2', null, 0, 0]]);
 
+// Deleting a matxura: teacher only, and its assignments go with it (on delete cascade).
+assert.equal((await gisa(t1, `delete from matxurak where id='KAT-004' returning id`)).length, 0);
+await gisa(ira, `delete from matxurak where id='KAT-004'`);
+assert.equal((await gisa(ira, `select * from esleipenak where matxura_id='KAT-004'`)).length, 0);
+
 console.log('RLS ok');
