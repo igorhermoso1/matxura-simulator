@@ -25,6 +25,8 @@ const egoera = e => `<span class="egoera ${e}">${EGOERA[e] ?? e}</span>`;
 const ik = n => `<img class="ik" src="irudiak/ikonoak/${n}.png" alt="">`;
 // Every emoji the app shows (views, tools, toasts, customer data) becomes its pixel-art icon, in one place.
 // Unknown emoji stay as text; a missing PNG puts the emoji back. Inside <option> (no images allowed) the emoji is dropped.
+// Lobby avatars (code names; inside the app each one carries the student's name). Sheet: irudiak/avatarrak/jokoa/<id>.png, idle cell at 0 0.
+const AVATARRAK = ['ander', 'jon', 'seguradis', 'sharko', 'aloren', 'arugun', 'toochy', 'bahamonte', 'claudieta', 'basadez'];
 const EMOJI_IK = {'📨': 'bidali', '🧰': 'tresnak', '🖥': 'pc', '💻': 'laptop', '🛠': 'k-hardware', '🔍': 'egiaztatu', '🔎': 'egiaztatu', '❔': 'gida', '💡': 'gida', '📎': 'atxiki', '⏳': 'denbora', '⌛': 'denbora', '🏆': 'sailkapena', '📥': 'inportatu', '⬆': 'inportatu', '📂': 'inportatu', '➕': 'gehitu', '🗑': 'ezabatu', '🧹': 'ezabatu', '🆕': 'berria', '🔒': 'blokeatuta', '⛔': 'blokeatuta', '📤': 'entregak', '💾': 'gorde', '⚙': 'aukerak', '👥': 'kideak', '🏢': 'enpresa', '🔴': 'l-larria', '🟠': 'l-altua', '🟡': 'l-altua', '🔵': 'l-normala', '⚪': 'l-baxua', '🌐': 'k-sareak', '🏫': 'gela', '🏗': 'fisikoa', '📐': 'fisikoa', '🗺': 'fisikoa', '🔌': 'kableatu', '✅': 'ondo', '👋': 'agurra', '⬇': 'deskargatu', '📋': 'matxurak', '👍': 'k3', '😐': 'k2', '😬': 'k1', '💀': 'k1', '💰': 'faktura', '🗄': 'server', '🖨': 'printer', '📱': 'smartphone', '📺': 'tv', '📷': 'argazkia', '☎': 'iptv', '🔀': 'switch', '🛡': 'firewall', '📡': 'ap', '📶': 'ap_unifi', '☁': 'cloud', '🧑': 'kidea', '👨': 'kidea', '👩': 'kidea', '🧓': 'kidea', '👴': 'kidea', '🎨': 'kidea', '🛋': 'kidea', '🤖': 'kidea', '☕': 'kidea', '🎙': 'kidea', '🧪': 'kidea', '🎚': 'kidea', '🥽': 'kidea', '🎮': 'kidea', '❌': 'okerra', '⚠': 'abisua', '🔑': 'giltza', '✏': 'editatu', '👉': 'hurrengoa', '🔁': 'berriz', '⚖': 'ebaluatu', '🏠': 'etxea', '📚': 'liburutegia', '🏭': 'fabrika', '📊': 'estatistika', '🤔': 'zalantza', '👇': 'behera', '🔐': 'blokeatuta', '🚫': 'blokeatuta', '⚰': 'k1', '🌡': 'tenperatura', '🐢': 'motela', '🐌': 'motela', '🌀': 'begizta', '📧': 'posta'};
 const EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/u;
 const emojiSplit = new RegExp(`(${EMOJI.source})`, 'u'), emojiKendu = new RegExp(`${EMOJI.source}\\s*`, 'gu'), ikFalta = new Set();
@@ -290,6 +292,8 @@ async function taldearenak() {
     <div class="sareta kideak">${kideak.map(k => `<div class="txartela kidea" style="view-transition-name:kide-${k.id}">
       <label class="argazkia" title="Argazkia aldatu">${url[k.argazkia] ? `<img src="${esc(url[k.argazkia])}" alt="">` : ik('kidea')}
         <input type="file" accept="image/*" data-argazkia="${k.id}" hidden><small>${ik('argazkia')} Aldatu</small></label>
+      ${k.avatarra ? `<span class="avatarra" style="background-image:url(irudiak/avatarrak/jokoa/${k.avatarra}.png)" aria-hidden="true"></span>` : ''}
+      <label>Avatarra <select data-avatarra="${k.id}"><option value="">— aukeratu gabe</option>${AVATARRAK.map(a => `<option value="${a}" ${a === k.avatarra ? 'selected' : ''} ${a !== k.avatarra && kideak.some(x => x.avatarra === a) ? 'disabled' : ''}>${a[0].toUpperCase() + a.slice(1)}</option>`).join('')}</select></label>
       <strong>${esc(k.izena)}</strong>${k.kargua ? `<em>${esc(k.kargua)}</em>` : ''}<small>${esc(k.deskribapena)}</small>
       <small class="kide-matxurak">🛠️ ${zer.filter(e => e.arduraduna === k.id && e.egoera !== 'ebaluatua').length} matxura irekita</small>
       <button data-kide-kendu="${k.id}" class="arriskua">Kendu</button></div>`).join('')}
@@ -377,6 +381,11 @@ async function taldearenak() {
   };
   app.querySelectorAll('[data-argazkia]').forEach(i => i.onchange = () => i.files[0] &&
     lanean(i.closest('.kidea'), async () => { await argazkiaIgo(kideak.find(x => String(x.id) === i.dataset.argazkia), i.files[0]); await taldearenak(); }));
+  // The unique index (migrazioa-05) is the real guard; disabled options only spare a round trip.
+  app.querySelectorAll('[data-avatarra]').forEach(s => s.onchange = () => lanean(s.closest('.kidea'), async () => {
+    ok(await sb.from('kideak').update({ avatarra: s.value || null }).eq('id', s.dataset.avatarra));
+    await taldearenak();
+  }));
   app.querySelectorAll('[data-kide-kendu]').forEach(b => b.onclick = () => {
     const k = kideak.find(x => String(x.id) === b.dataset.kideKendu);
     if (confirm(`${k.izena} taldetik kendu? Bere matxurak arduradunik gabe geratuko dira.`)) lanean(b.parentElement, async () => {

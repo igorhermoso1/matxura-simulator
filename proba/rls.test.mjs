@@ -190,4 +190,14 @@ assert.equal((await gisa(t1, `delete from matxurak where id='KAT-004' returning 
 await gisa(ira, `delete from matxurak where id='KAT-004'`);
 assert.equal((await gisa(ira, `select * from esleipenak where matxura_id='KAT-004'`)).length, 0);
 
+// ---------- migrazioa-05: lobby avatar, unique inside a group, free across groups ----------
+await db.exec(readFileSync(new URL('../supabase/migrazioa-05.sql', import.meta.url), 'utf8'));
+await gisa(t1, `update kideak set avatarra='sharko' where id=$1`, [ane.id]);
+await gisa(t1, `insert into kideak (izena, avatarra) values ('Mikel', 'jon')`);
+await huts(t1, `insert into kideak (izena, avatarra) values ('Bikoitza', 'sharko')`); // same group: taken
+await gisa(t2, `update kideak set avatarra='sharko' where id=$1`, [jon.id]);          // other group: allowed
+await huts(t1, `update kideak set avatarra='<script>' where id=$1`, [ane.id]);
+await gisa(t1, `insert into kideak (izena) values ('Avatarrik gabe')`);              // several members may have none yet
+await gisa(t1, `insert into kideak (izena) values ('Hau ere ez')`);
+
 console.log('RLS ok');

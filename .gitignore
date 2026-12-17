@@ -36,3 +36,8 @@ MANUAL-*.pdf
 # Word lock files
 ~$*
 irudiak/ikonoak/*-hoja.png
+
+# Avatars: only the normalised game sheets are published (originals 0.6-1.5 MB each)
+irudiak/avatarrak/*.png
+irudiak/avatarrak/jokoa/*.gif
+irudiak/avatarrak/jokoa/aurrebista*

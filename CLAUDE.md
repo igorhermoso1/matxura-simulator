@@ -11,7 +11,7 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 
 ## Ficheros clave
 - `index.html`, `app.js` (los tres portales), `style.css` (diseño nuevo según `DESIGN.md`), `style-zaharra.css` (diseño anterior: para volver, cambiar `style.css` por `style-zaharra.css` en `index.html`), `config.js` (clave pública *publishable*).
-- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql`, `supabase/migrazioa-02.sql`, `supabase/migrazioa-03.sql`, `supabase/migrazioa-04.sql` (en este orden): esquema, RLS y triggers. La 04 borra lo de la 03 (incidencias reales, descartadas) y añade la mesa de ayuda de los grupos: prioridad, responsable, caritas de calidad, prestigio y empresa (`enpresak`).
+- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql`, `supabase/migrazioa-02.sql`, `supabase/migrazioa-03.sql`, `supabase/migrazioa-04.sql`, `supabase/migrazioa-05.sql` (en este orden): esquema, RLS y triggers. La 04 borra lo de la 03 (incidencias reales, descartadas) y añade la mesa de ayuda de los grupos: prioridad, responsable, caritas de calidad, prestigio y empresa (`enpresak`).
 - `tresnak/`: herramientas nativas que se cargan con `import()`:
   - `sarea.js`: simulador de red estilo draw.io;
   - `pc.js`: PC muntaia;
@@ -19,6 +19,7 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
   - `laguntzailea.js`: el cubo de ayuda (preguntas frecuentes, sin IA).
 - Iconos pixel art en `irudiak/ikonoak/` (en `app.js`, `ik('nombre')`; el prompt para generar más está en `irudiak/ikonoak/PROMPT.md`). Las hojas `*-hoja.png` no se suben.
 - Cambiar una vista: `await pantaila(html)` (View Transitions), nunca `app.innerHTML =` directo; las tarjetas/filas que deben «deslizarse» llevan `view-transition-name` único.
+- Avatares del lobby: catálogo `AVATARRAK` (10 claves) en `app.js`; hojas de juego `irudiak/avatarrak/jokoa/<clave>.png` (celdas 64×112) generadas con `normalizatu.py` desde las imágenes de ChatGPT (`irudiak/avatarrak/PROMPT.md`). La 05 impide repetir avatar dentro de un grupo.
 - `proba/`: `npm test` (RLS, sarea + planoa, pc + faktura, laguntzailea).
 - `katalogoa.json`: **local, en .gitignore** (contiene las soluciones). El profesor lo importa desde «Matxurak».
 
