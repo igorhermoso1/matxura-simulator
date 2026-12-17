@@ -109,7 +109,7 @@ async function pantaila(html, el = app) {
 // Every Supabase call goes through here: show the error to the user (in Basque when we know it) and stop.
 function ok({ data, error }) {
   if (error) {
-    mezua(error.code === '23505' ? 'Hori lehendik badago (adib.: talde horrek badu matxura hau).'
+    mezua(error.code === '23505' ? 'Hori lehendik badago (adib.: talde horrek badu matxura hau, edo avatar hori beste kide batek du).'
       : error.code === '42501' ? 'Ez duzu horretarako baimenik.' : `Errorea: ${error.message}`);
     throw error;
   }
@@ -383,8 +383,8 @@ async function taldearenak() {
     lanean(i.closest('.kidea'), async () => { await argazkiaIgo(kideak.find(x => String(x.id) === i.dataset.argazkia), i.files[0]); await taldearenak(); }));
   // The unique index (migrazioa-05) is the real guard; disabled options only spare a round trip.
   app.querySelectorAll('[data-avatarra]').forEach(s => s.onchange = () => lanean(s.closest('.kidea'), async () => {
-    ok(await sb.from('kideak').update({ avatarra: s.value || null }).eq('id', s.dataset.avatarra));
-    await taldearenak();
+    try { ok(await sb.from('kideak').update({ avatarra: s.value || null }).eq('id', s.dataset.avatarra)); }
+    finally { await taldearenak(); } // on a rejected pick the select goes back to the saved value
   }));
   app.querySelectorAll('[data-kide-kendu]').forEach(b => b.onclick = () => {
     const k = kideak.find(x => String(x.id) === b.dataset.kideKendu);
