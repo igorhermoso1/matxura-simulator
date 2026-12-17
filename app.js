@@ -23,6 +23,8 @@ const HURRENGOA = { esleitua: '👉 Hasi: ireki eta irakurri bezeroaren mezua', 
 const egoera = e => `<span class="egoera ${e}">${EGOERA[e] ?? e}</span>`;
 // Pixel-art icons (irudiak/ikonoak, prompt in PROMPT.md there); decorative, so empty alt: the text next to them says it.
 const ik = n => `<img class="ik" src="irudiak/ikonoak/${n}.png" alt="">`;
+// Animated icons: 6-frame strips (irudiak/ikonoak/anim-*.png). kl: 'beti' loops, 'hiru' plays 3 times, 'gainean' plays on button hover.
+const an = (n, kl = 'beti') => `<span class="anim ${kl}" style="background-image:url(irudiak/ikonoak/anim-${n}.png)" aria-hidden="true"></span>`;
 const IKONOA = { hardware: ik('k-hardware'), 'so-instalazioa': ik('k-so'), 'active-directory': ik('k-ad'), 'bitlocker-zifratzea': ik('k-bitlocker'), malware: ik('k-malware'), sareak: ik('k-sareak'), 'diagrama-logikoa': ik('k-diagrama') };
 const FITXA_IK = { 'Gure matxurak': 'mahaia', '📨 Matxura bidali': 'bidali', '🧰 Tresnak': 'tresnak', Entregak: 'entregak', Matxurak: 'matxurak' };
 const ATARIA = { taldea: 'Taldearen ataria', irakaslea: 'Irakaslearen ataria', bezeroa: 'Bezeroaren ataria' };
@@ -41,7 +43,7 @@ function epea(e) {
   if (e.entrega_data) return garaiz(e) ? `<span class="epea ondo">${ik('denbora')} Garaiz entregatua · bonusa +${e.matxurak.bonusa}</span>` : '<span class="epea pasata">⌛ Berandu entregatua</span>';
   const min = Math.round((m - Date.now()) / 60000);
   return min <= 0 ? '<span class="epea pasata">⌛ Epea pasata: bonusik ez</span>'
-    : `<span class="epea">${ik('denbora')} ${min >= 1440 ? `${Math.floor(min / 1440)} egun ` : ''}${Math.floor(min % 1440 / 60)} h ${min % 60} min · garaiz: +${e.matxurak.bonusa}</span>`;
+    : `<span class="epea${min < 1440 ? ' laster' : ''}">${min < 1440 ? an('denbora') : ik('denbora')} ${min >= 1440 ? `${Math.floor(min / 1440)} egun ` : ''}${Math.floor(min % 1440 / 60)} h ${min % 60} min · garaiz: +${e.matxurak.bonusa}</span>`;
 }
 // Timeline of one assignment: every step with its date (dates are set by the database trigger).
 const denbora = e => `<ol class="denbora">${[['esleitua', e.esleipen_data], ['lanean', e.lanean_data], ['entregatua', e.entrega_data], ['ebaluatua', e.ebaluazio_data]]
@@ -54,7 +56,7 @@ const aurpegia = k => k ? `<span class="aurpegia" title="${KALITATEA[k][1]}">${K
 const prestigioa = zer => zer.filter(e => e.egoera === 'ebaluatua' && e.nota != null).reduce((s, e) => s + Math.round(e.nota * 10) + ([0, 0, 5, 10, 20][e.kalitatea] ?? 0), 0);
 const maila = p => [[600, ik('m-maisua') + ' Maisua'], [300, ik('m-aditua') + ' Aditua'], [100, ik('m-teknikaria') + ' Teknikaria'], [0, ik('m-hasiberria') + ' Hasiberria']].find(([m]) => p >= m)[1];
 const sailkapenTaula = r => `<h2>${ik('sailkapena')} Sailkapena</h2><table class="sailkapena"><tr><th>#</th><th>Taldea</th><th>Prestigioa</th><th>Konponduta</th><th>Batez besteko nota</th></tr>
-  ${r.map((x, i) => `<tr${x.taldea === ni.izena ? ' class="gu"' : ''}><td>${(+x.prestigioa && ['🥇', '🥈', '🥉'][i]) || i + 1}</td>
+  ${r.map((x, i) => `<tr${x.taldea === ni.izena ? ' class="gu"' : ''}><td>${(+x.prestigioa && [an('garaikurra'), ik('domina-2'), ik('domina-3')][i]) || i + 1}</td>
     <td>${esc(x.enpresa ?? x.taldea)}${x.enpresa ? ` <small>(${esc(x.taldea)})</small>` : ''}</td><td><b>${x.prestigioa}</b> <small>${maila(+x.prestigioa)}</small></td>
     <td>${x.konponduta}</td><td>${x.batez_bestekoa ?? '—'}</td></tr>`).join('')}</table>`;
 // Duration of a matxura: 1–5 days, stored as hours from the assignment (matxurak.epea_orduak).
@@ -119,7 +121,7 @@ async function hasi() {
     irakaslea: [['Entregak', entregak], ['Matxurak', matxurak], ['🧰 Tresnak', tresnak]],
   }[ni.rola];
   $('#nab').innerHTML = fitxak.map(([t], i) => `<button data-i="${i}">${ik(FITXA_IK[t])}${t.replace(/^[^\p{L}]+/u, '')}</button>`).join('') +
-    `<button id="gida-btn" title="Urratsez urratseko gida">❔ Gida</button><span class="ni">${esc(ni.izena)}</span><button id="irten">Irten</button>`;
+    `<button id="gida-btn" title="Urratsez urratseko gida">${ik('gida')} Gida</button><span class="ni">${esc(ni.izena)}</span><button id="irten">Irten</button>`;
   $('#nab').querySelectorAll('[data-i]').forEach(b => b.onclick = () => fitxak[b.dataset.i][1]());
   $('#gida-btn').onclick = () => gida(0);
   $('#irten').onclick = async () => { await sb.auth.signOut(); location.reload(); };
@@ -234,7 +236,7 @@ async function taldearenak() {
   const kont = k => zer.filter(e => k.includes(e.egoera)).length, prest = prestigioa(zer);
   const kidea = id => kideak.find(k => k.id === id);
   hila ??= new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  await pantaila('<i class="hasiera" hidden></i>' + goiburua(`Kaixo, ${esc(enpresa?.izena ?? ni.izena)}!`,
+  await pantaila('<i class="hasiera" hidden></i>' + goiburua(`Kaixo, ${esc(enpresa?.izena ?? ni.izena)}! ${an('agurra', 'hiru')}`,
       'Zuen matxura-mahaia: lehenetsi, banatu taldekideen artean eta entregatu epea bukatu baino lehen. Sakatu lerro bat irekitzeko.',
       url[enpresa?.logoa] ? `<img class="enpresa-logoa" src="${esc(url[enpresa.logoa])}" alt="${esc(enpresa.izena)}">` : '') +
     zenbakiak([[kont(['esleitua']), 'Hasteko', 'gorria'], [kont(['lanean']), 'Lanean', 'horia'], [kont(['entregatua']), 'Zuzentzeko zain'],
@@ -257,21 +259,21 @@ async function taldearenak() {
     <form id="enp" class="txartela enpresa">
       <div class="enpresa-aurrebista">${url[enpresa?.logoa] ? `<img src="${esc(url[enpresa.logoa])}" alt="">` : ik('enpresa')}</div>
       <div><label>Enpresaren izena <input name="izena" required maxlength="60" value="${esc(enpresa?.izena ?? '')}" placeholder="Adib.: Bit Konponketak"></label>
-        ${fitxBotoia('🖼️ Logoa aukeratu', 'name="logoa" accept="image/*"')}
+        ${fitxBotoia(`${ik('logoa')} Logoa aukeratu`, 'name="logoa" accept="image/*"')}
         <p class="laguntza">Logoa zuen orrian eta PC muntaiako fakturetan agertzen da. Saioa hastean enpresaren izenarekin agurtuko zaituztegu.</p>
         <button class="nagusia">${ik('gorde')} Gorde enpresa</button></div></form>
     <h2>${ik('kideak')} Taldekideak</h2>
     <div class="sareta kideak">${kideak.map(k => `<div class="txartela kidea" style="view-transition-name:kide-${k.id}">
-      <label class="argazkia" title="Argazkia aldatu">${url[k.argazkia] ? `<img src="${esc(url[k.argazkia])}" alt="">` : '<span aria-hidden="true">👤</span>'}
-        <input type="file" accept="image/*" data-argazkia="${k.id}" hidden><small>📷 Aldatu</small></label>
+      <label class="argazkia" title="Argazkia aldatu">${url[k.argazkia] ? `<img src="${esc(url[k.argazkia])}" alt="">` : ik('kidea')}
+        <input type="file" accept="image/*" data-argazkia="${k.id}" hidden><small>${ik('argazkia')} Aldatu</small></label>
       <strong>${esc(k.izena)}</strong>${k.kargua ? `<em>${esc(k.kargua)}</em>` : ''}<small>${esc(k.deskribapena)}</small>
       <small class="kide-matxurak">🛠️ ${zer.filter(e => e.arduraduna === k.id && e.egoera !== 'ebaluatua').length} matxura irekita</small>
       <button data-kide-kendu="${k.id}" class="arriskua">Kendu</button></div>`).join('')}
       <form id="kidea" class="txartela" style="view-transition-name:kide-berria"><label>Izena <input name="izena" required maxlength="60"></label>
         <label>Kargua <input name="kargua" maxlength="60" placeholder="Sare-arduraduna, bozeramailea…"></label>
         <label>Bestelakoak <textarea name="deskribapena" rows="2" maxlength="500" placeholder="Indarguneak, interesak…"></textarea></label>
-        ${fitxBotoia('📷 Argazkia aukeratu', 'name="argazkia" accept="image/*"')}
-        <button class="nagusia">➕ Gehitu kidea</button></form></div>`);
+        ${fitxBotoia(`${ik('argazkia')} Argazkia aukeratu`, 'name="argazkia" accept="image/*"')}
+        <button class="nagusia">${ik('gehitu')} Gehitu kidea</button></form></div>`);
 
   const ir = $('#ir');
   const zerrenda = async () => {
@@ -286,7 +288,7 @@ async function taldearenak() {
       : `<option value="">— inor ez</option>${kideak.map(k => `<option value="${k.id}" ${k.id === e.arduraduna ? 'selected' : ''}>${esc(k.izena)}</option>`).join('')}`;
     await pantaila(ikusi.length ? `<table class="mahai-taula"><tr><th>Matxura</th><th>Lehentasuna</th><th>Arduraduna</th><th>Egoera</th><th>Epea</th><th>Emaitza</th></tr>
       ${ikusi.map(e => !e.matxurak ? `<tr class="blokeatua"><td colspan="6">${ik('blokeatuta')} <b>${esc(e.matxura_id)}</b> · Blokeatuta (escape room): konpondu aurreko matxura 5 edo gehiagorekin.</td></tr>` : `
-      <tr data-id="${e.id}" class="klik e-${e.egoera}" style="view-transition-name:esl-${e.id}"><td><span class="ikonoa">${IKONOA[e.matxurak.kategoria] ?? '🛠️'}</span>
+      <tr data-id="${e.id}" class="klik e-${e.egoera}" style="view-transition-name:esl-${e.id}"><td><span class="ikonoa">${IKONOA[e.matxurak.kategoria] ?? '🛠️'}</span>${e.matxurak.aurrekoa && e.egoera === 'esleitua' ? an('desblokeatu', 'hiru') : ''}
           <b>${esc(e.matxurak.izenburua)}</b><br><small>${esc(e.matxura_id)} · ${esc(e.matxurak.bezeroa ?? '')} · <span class="zailtasuna" title="Zailtasuna">${'●'.repeat(e.matxurak.zailtasuna ?? 0)}</span></small>
           <br><small class="hurrengoa">${HURRENGOA[e.egoera] ?? ''}</small></td>
         ${['lehentasuna', 'arduraduna'].map(er => `<td><select data-eremua="${er}" data-e="${e.id}" aria-label="${er}" ${e.egoera === 'ebaluatua' ? 'disabled' : ''}>${aukerak(e, er)}</select></td>`).join('')}
@@ -400,8 +402,8 @@ async function esleipena(id) {
 
   await pantaila(`
     <button class="atzera">← Atzera</button> <button class="atzera" data-inprimatu title="Gorde PDF gisa edo inprimatu">${ik('inprimatu')} Inprimatu / PDF</button>
-    ${denbora(e)}<p class="matxura-meta"><span class="lehentasuna ${e.lehentasuna}">${LEHENTASUNA[e.lehentasuna]}</span>
-      <span>👤 ${esc(e.kidea?.izena ?? 'Arduradunik gabe')}</span><span>${ik('denbora')} ${iraupena(m?.epea_orduak)}</span>${epea(e)}</p>
+    ${denbora(e)}<p class="matxura-meta"><span class="lehentasuna ${e.lehentasuna}">${ik('l-' + e.lehentasuna)} ${LEHENTASUNA[e.lehentasuna].replace(/^\S+ /, '')}</span>
+      <span>${ik('kidea')} ${esc(e.kidea?.izena ?? 'Arduradunik gabe')}</span><span>${ik('denbora')} ${iraupena(m?.epea_orduak)}</span>${epea(e)}</p>
     <div class="xehetasuna"><div>
     <article class="txartela matxura-xehe">
       <p class="matxura-goia"><span class="ikonoa">${IKONOA[m.kategoria] ?? '🛠️'}</span>${egoera(e.egoera)} <small>${esc(m.id)} · ${esc(KATEGORIA[m.kategoria] ?? '')} · ${'●'.repeat(m.zailtasuna ?? 0)}</small></p>
@@ -427,7 +429,7 @@ async function esleipena(id) {
         ${/sarea\.json$/.test(f.name) ? `<button type="button" data-ikusi="${i}">🔍 Simulagailuan ireki</button>` : ''}</li>`).join('') || '<li>Fitxategirik ez</li>'}</ul>
       ${itxita ? '' : `<p class="eremu-izena">Igo fitxategiak (gehienez 10 MB bakoitza: argazkiak, PDF, txt…)</p>
         ${fitxBotoia(`${ik('atxiki')} Aukeratu fitxategiak`, 'name="fitx" multiple')}
-        <div class="botoiak"><button name="ekintza" value="lanean">${ik('gorde')} Gorde</button>
+        <div class="botoiak"><button name="ekintza" value="lanean">${an('gorde', 'gainean')} Gorde</button>
         <button name="ekintza" value="entregatua" class="nagusia">${ik('entregak')} Entregatu</button></div>`}
       ${e.egoera === 'ebaluatua' && !ira ? `<p class="oharra"><b>Nota: ${e.nota}</b>${e.kalitatea ? ` · ${aurpegia(e.kalitatea)} Bezeroa: ${KALITATEA[e.kalitatea][1]}` : ''}<br>${esc(e.iruzkina)}</p>` : ''}
     </form>
@@ -497,7 +499,7 @@ async function bezeroa(argi) {
       <label>Laburpena <input name="izenburua" required maxlength="120" placeholder="Adib.: Ordenagailuak ez du pizten"></label>
       <label>Zer gertatzen da?
         <textarea name="deskribapena" rows="6" required placeholder="Zer gertatzen da? Noiztik? Zer egin duzu dagoeneko? Mezurik agertzen da?"></textarea></label>
-      <button class="nagusia">${ik('bidali')} Bidali</button>
+      <button class="nagusia">${an('bidali', 'gainean')} Bidali</button>
     </form>
     <div><ol class="bidea-pausoak"><li><b>Berria</b><span>Zure mezua iritsi da</span></li><li><b>Esleitua</b><span>Talde bat lanean</span></li><li><b>Konponduta</b><span>Irakasleak ebaluatuta</span></li></ol></div></div>
     <h2>Nire matxurak</h2>
@@ -528,7 +530,7 @@ async function entregak(argi) {
   const zuzentzeko = zer.filter(e => e.egoera === 'entregatua').length;
   const notak = zer.filter(e => e.nota != null).map(e => +e.nota);
   await pantaila('<i class="hasiera" hidden></i>' + goiburua('Entregak', zuzentzeko ? `${ik('inportatu')} <b>${zuzentzeko}</b> entrega zuzentzeko. Sakatu lerro bat irekitzeko.` : 'Ez dago zuzentzeko entregarik. Sakatu lerro bat irekitzeko.',
-    `<div class="goiburu-ekintzak"><button data-csv ${zer.length ? '' : 'disabled'}>⬇️ Notak (CSV / Excel)</button>
+    `<div class="goiburu-ekintzak"><button data-csv ${zer.length ? '' : 'disabled'}>${ik('deskargatu')} Notak (CSV / Excel)</button>
       <label class="aukera"><input type="checkbox" data-sailk ${ezarp?.balioa === true ? 'checked' : ''}> ${ik('sailkapena')} Sailkapena taldeei erakutsi</label></div>`) + (zer.length ?
     zenbakiak([[zuzentzeko, 'Zuzentzeko', 'gorria'], [zer.filter(e => ['esleitua', 'lanean'].includes(e.egoera)).length, 'Esleituta edo lanean', 'horia'],
       [notak.length, 'Ebaluatuta', 'berdea'], [notak.length ? (notak.reduce((a, b) => a + b, 0) / notak.length).toFixed(1) : '—', 'Batez besteko nota']]) + `
@@ -571,9 +573,9 @@ async function matxurak(argi, ireki) {
   const berriak = zer.filter(m => m.jatorria === 'bezeroa' && m.egoera === 'berria').length;
   await pantaila(goiburua('Matxurak', 'Katalogoa, bezeroen eskaerak eta esleipenak.') + `
     ${taldeak.length ? '' : '<p class="oharra">⚠️ Ez dago talde-konturik. Sortu Supabase-n (Authentication → Add user): <code>t1@matxura.test</code>, <code>t2@matxura.test</code>…</p>'}
-    ${berriak ? `<p class="oharra">🆕 <b>${berriak}</b> bezero-matxura berri esleitzeko (goian).</p>` : ''}
+    ${berriak ? `<p class="oharra">${ik('berria')} <b>${berriak}</b> bezero-matxura berri esleitzeko (goian).</p>` : ''}
     <div class="tresna-barra">
-      <details class="txartela distira"><summary>➕ Matxura berria</summary>
+      <details class="txartela distira"><summary>${ik('gehitu')} Matxura berria</summary>
         <form id="f">
           <label>Izenburua <input name="izenburua" required></label>
           <label>Bezeroa <input name="bezeroa" placeholder="Adib.: Miren, administrazioa"></label>
@@ -602,12 +604,12 @@ async function matxurak(argi, ireki) {
           <label>Biltegia gutxienez (GB, aukerakoa) <input name="min_biltegia" type="number" min="64" max="100000"></label>
           <label class="aukera"><input type="checkbox" name="gpu_behar"> GPU dedikatua behar du</label>
           <label>Pista (ikasleek ikusten dute) <input name="pista" maxlength="500"></label>
-          <button class="nagusia">➕ Sortu bezeroa</button>
+          <button class="nagusia">${ik('gehitu')} Sortu bezeroa</button>
         </form></details>
     </div>
     ${zer.length ? `<p class="laguntza">${zer.length} matxura. Sakatu lerro bat xehetasun guztiak ikusteko, talde bati edo gehiagori esleitzeko edo esleipena kentzeko.</p>
     <table><tr><th>Kodea</th><th>Matxura</th><th>Jatorria</th><th>Egoera</th><th>Taldeak</th><th></th></tr>
-    ${zer.map(m => `<tr data-m="${esc(m.id)}" class="klik" style="view-transition-name:m-${esc(m.id).replace(/[^\w-]/g, '_')}"><td>${esc(m.id)}</td><td>${m.jatorria === 'bezeroa' && m.egoera === 'berria' ? '🆕 ' : ''}${esc(m.izenburua)}<br><small>${esc(KATEGORIA[m.kategoria] ?? 'kategoriarik gabe')}</small> ${tresnaTxipak(m)}${m.epea_orduak ? ` <span class="tresna-txipa">⏱️ ${iraupena(m.epea_orduak)}</span>` : ''}${m.aurrekoa ? ` <span class="tresna-txipa">🔗 ${esc(m.aurrekoa)}</span>` : ''}</td>
+    ${zer.map(m => `<tr data-m="${esc(m.id)}" class="klik" style="view-transition-name:m-${esc(m.id).replace(/[^\w-]/g, '_')}"><td>${esc(m.id)}</td><td>${m.jatorria === 'bezeroa' && m.egoera === 'berria' ? ik('berria') + ' ' : ''}${esc(m.izenburua)}<br><small>${esc(KATEGORIA[m.kategoria] ?? 'kategoriarik gabe')}</small> ${tresnaTxipak(m)}${m.epea_orduak ? ` <span class="tresna-txipa">${ik('denbora')} ${iraupena(m.epea_orduak)}</span>` : ''}${m.aurrekoa ? ` <span class="tresna-txipa">${ik('katea')} ${esc(m.aurrekoa)}</span>` : ''}</td>
       <td>${esc(m.jatorria)}</td><td>${egoera(m.egoera)}</td><td>${m.esleipenak.map(e => `${esc(e.profilak?.izena)}${e.egoera === 'ebaluatua' ? (e.nota >= 5 ? ' ✅' : ' ❌') : ''}`).join(', ') || '—'}</td>
       <td><button>Ireki / esleitu</button></td></tr>`).join('')}</table>`
     : hutsik('Ez dago matxurarik. Hasteko, sakatu goiko «📥 Inportatu katalogoa» eta aukeratu <code>katalogoa.json</code>, edo sortu bat «➕ Matxura berria»-rekin.')}`);
@@ -683,21 +685,21 @@ function matxuraLeihoa(m, taldeak, zer, pcAukerak) {
   const libreak = taldeak.filter(t => !esleituak.has(t.id));
   d.innerHTML = `<header><h2>${esc(m.id)} · ${esc(m.izenburua)}</h2><button data-x aria-label="Itxi">✕</button></header>
     <p class="laguntza">${egoera(m.egoera)} · ${esc(m.jatorria)} · ${IKONOA[m.kategoria] ?? '🛠️'} ${esc(KATEGORIA[m.kategoria] ?? 'kategoriarik gabe')}
-      · zailtasuna <span class="zailtasuna">${'●'.repeat(m.zailtasuna ?? 0) || '—'}</span>${m.bezeroa ? ` · 👤 ${esc(m.bezeroa)}` : ''} · ${data(m.sortze_data)}</p>
+      · zailtasuna <span class="zailtasuna">${'●'.repeat(m.zailtasuna ?? 0) || '—'}</span>${m.bezeroa ? ` · ${ik('kidea')} ${esc(m.bezeroa)}` : ''} · ${data(m.sortze_data)}</p>
     <h3>Bezeroaren mezua</h3><p class="testua">${esc(m.deskribapena)}</p>
     ${m.entregagarriak?.length ? `<h3>Zer entregatu</h3><ul>${m.entregagarriak.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     <h3>Tresnak</h3><p>${tresnaTxipak(m) || '—'}${m.igorredes_eszenatokia ? ` · eszenatokia: <b>${esc(m.igorredes_eszenatokia)}</b>` : ''}${m.vm_behar_da ? ' · 💻 Makina birtuala behar da' : ''}</p>
     <details id="ebazpena"><summary>${ik('blokeatuta')} Ebazpen eredua (ikasleek ez dute ikusten)</summary><pre>Kargatzen…</pre></details>
-    <details ${m.epea_orduak || m.aurrekoa || m.pc_bezeroa ? 'open' : ''}><summary>⚙️ Aukerak: iraupena, escape room, PC bezeroa</summary>
+    <details ${m.epea_orduak || m.aurrekoa || m.pc_bezeroa ? 'open' : ''}><summary>${ik('aukerak')} Aukerak: iraupena, escape room, PC bezeroa</summary>
       <form id="aukerak" class="aukerak">
         <label>${ik('denbora')} Iraupena, esleitzen denetik (taldeek egutegian ikusten dute) <select name="epea">${iraupenAukerak(m.epea_orduak)}</select></label>
         <label>Bonusa garaiz entregatzeagatik (notari gehitzen zaio) <input name="bonusa" type="number" min="0" max="5" step="0.25" value="${m.bonusa ?? 1}"></label>
-        <label>🔗 Escape room: aurreko matxura (hura 5+ konpondu arte blokeatuta) <select name="aurrekoa"><option value="">— bat ere ez</option>
+        <label>${ik('katea')} Escape room: aurreko matxura (hura 5+ konpondu arte blokeatuta) <select name="aurrekoa"><option value="">— bat ere ez</option>
           ${zer.filter(x => x.id !== m.id).map(x => `<option value="${esc(x.id)}" ${x.id === m.aurrekoa ? 'selected' : ''}>${esc(x.id)} · ${esc(x.izenburua)}</option>`).join('')}</select></label>
         <label>🖥️ PC muntaian kargatzen den bezeroa <select name="pc"><option value="">— bat ere ez</option>
           ${pcAukerak.map(([id, t]) => `<option value="${esc(id)}" ${id === pcBezeroa(m) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
         <button>${ik('gorde')} Gorde aukerak</button></form></details>
-    <h3>📜 Historia: ${m.esleipenak.filter(e => e.egoera === 'ebaluatua' && e.nota >= 5).length}/${m.esleipenak.length} taldek konponduta</h3>
+    <h3>${ik('historia')} Historia: ${m.esleipenak.filter(e => e.egoera === 'ebaluatua' && e.nota >= 5).length}/${m.esleipenak.length} taldek konponduta</h3>
     ${m.esleipenak.length ? `<table class="historia"><tr><th>Taldea</th><th>Egoera</th><th>Entregatua</th><th>Nota</th><th>Kalitatea</th><th>Konponduta</th><th></th></tr>
       ${m.esleipenak.map(e => `<tr><td>${esc(e.profilak?.izena)}</td><td>${egoera(e.egoera)}</td><td>${data(e.entrega_data)}</td><td>${e.nota ?? '—'}</td>
         <td>${aurpegia(e.kalitatea) || '—'}</td><td>${e.egoera !== 'ebaluatua' ? '⏳' : e.nota >= 5 ? '✅ Bai' : '❌ Ez'}</td>

@@ -17,6 +17,8 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
   - `pc.js`: PC muntaia;
   - `praktika.js`: práctica de averías;
   - `laguntzailea.js`: el cubo de ayuda (preguntas frecuentes, sin IA).
+- Iconos pixel art en `irudiak/ikonoak/` (en `app.js`, `ik('nombre')`; el prompt para generar más está en `irudiak/ikonoak/PROMPT.md`). Las hojas `*-hoja.png` no se suben.
+- Cambiar una vista: `await pantaila(html)` (View Transitions), nunca `app.innerHTML =` directo; las tarjetas/filas que deben «deslizarse» llevan `view-transition-name` único.
 - `proba/`: `npm test` (RLS, sarea + planoa, pc + faktura, laguntzailea).
 - `katalogoa.json`: **local, en .gitignore** (contiene las soluciones). El profesor lo importa desde «Matxurak».
 

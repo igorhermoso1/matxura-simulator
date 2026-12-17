@@ -497,3 +497,14 @@ details[open]::details-content { block-size: auto; }
   dialog, dialog::backdrop, #mezua, .kubo-leihoa, details::details-content { transition: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Animated icons (irudiak/ikonoak/anim-*.png): a 6-frame strip played with steps, like the cube.
+   beti = loop · hiru = 3 times · gainean = while hovering its button · pausa + .jo = twice when the code says so. */
+.anim { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; background: 0 0 / 600% 100% no-repeat; image-rendering: pixelated; }
+.anim.beti { animation: anim-6 .9s steps(6, jump-none) infinite; }
+.anim.hiru { animation: anim-6 .9s steps(6, jump-none) 3; }
+button:hover .anim.gainean, button:focus-visible .anim.gainean { animation: anim-6 .7s steps(6, jump-none) infinite; }
+.anim.jo { animation: anim-6 .8s steps(6, jump-none) 2; }
+h1 .anim { width: 1.1em; height: 1.1em; vertical-align: -.1em; }
+@keyframes anim-6 { from { background-position-x: 0; } to { background-position-x: 100%; } }
+.epea.laster { color: var(--red-txt); font-weight: 500; }

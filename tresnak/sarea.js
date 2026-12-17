@@ -159,8 +159,8 @@ export function garbitu(j) {
 }
 
 // Physical-plan objects: [button, default w, default h, min size]. Rooms have a name; the rest are furniture/structure.
-export const OBJEKTUAK = { gela: ['▭ Gela', 640, 420, 150], horma: ['🧱 Horma', 400, 16, 10], atea: ['<img class="ik" src="irudiak/ikonoak/atea.png" alt=""> Atea', 90, 16, 10],
-  mahaia: ['🪑 Mahaia', 160, 80, 30], rack: ['🗄️ Racka', 80, 120, 30] };
+export const OBJEKTUAK = { gela: ['<img class="ik" src="irudiak/ikonoak/gela.png" alt=""> Gela', 640, 420, 150], horma: ['<img class="ik" src="irudiak/ikonoak/horma.png" alt=""> Horma', 400, 16, 10], atea: ['<img class="ik" src="irudiak/ikonoak/atea.png" alt=""> Atea', 90, 16, 10],
+  mahaia: ['<img class="ik" src="irudiak/ikonoak/mahaia-obj.png" alt=""> Mahaia', 160, 80, 30], rack: ['<img class="ik" src="irudiak/ikonoak/rack.png" alt=""> Racka', 80, 120, 30] };
 // Floor-plan templates: [mota, x, y, w, h, izena]. Only the plan changes; devices keep their places.
 const ilara = (mota, x0, y0, n, dx, w, h, dy = 0) => Array.from({ length: n }, (_, i) => [mota, x0 + i * dx, y0 + i * dy, w, h]);
 export const TXANTILOIAK = {
@@ -216,10 +216,10 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
       ${atzera ? '<button data-atzera class="sim-atzera" title="Itzuli">←</button>' : ''}
       <div class="sim-izenburua"><b>🌐 ${esc(izenburua)}</b><small data-argi></small></div>
       <div class="taldeka" role="group" aria-label="Ikuspegia">
-        <button data-ik="logikoa" title="IPak, VLANak eta kableak">🧠 Logikoa</button><button data-ik="fisikoa" title="Gelak eta gailuen kokapena">🏗️ Fisikoa</button></div>
+        <button data-ik="logikoa" title="IPak, VLANak eta kableak"><img class="ik" src="irudiak/ikonoak/logikoa.png" alt=""> Logikoa</button><button data-ik="fisikoa" title="Gelak eta gailuen kokapena"><img class="ik" src="irudiak/ikonoak/fisikoa.png" alt=""> Fisikoa</button></div>
       <div class="taldeka" role="group" aria-label="Tresna">
-        <button data-mo="mugitu" title="Hautatu eta mugitu (V)">✋ Hautatu</button>
-        <button data-mo="konektatu" title="Kablea jarri bi gailuren artean (C)">🔌 Kableatu</button>
+        <button data-mo="mugitu" title="Hautatu eta mugitu (V)"><img class="ik" src="irudiak/ikonoak/hautatu.png" alt=""> Hautatu</button>
+        <button data-mo="konektatu" title="Kablea jarri bi gailuren artean (C)"><img class="ik" src="irudiak/ikonoak/kableatu.png" alt=""> Kableatu</button>
         <button data-mo="ezabatu" title="Ezabatu (D)"><img class="ik" src="irudiak/ikonoak/ezabatu.png" alt=""> Ezabatu</button></div>
       <span data-fis class="taldeka" role="group" aria-label="Planoa" hidden>${Object.entries(OBJEKTUAK).map(([k, [t]]) => `<button data-obj="${k}">${t}</button>`).join('')}</span>
       <span data-fis-planoa class="taldeka" role="group" aria-label="Plano inportatua" hidden>
@@ -239,17 +239,19 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     </div>
     <aside class="sim-konfig"></aside>
     <div class="sim-behea">
-      <div class="sim-ping"><b>📡 Ping</b><select data-p1 aria-label="Nondik"></select><span>→</span><select data-p2 aria-label="Nora"></select>
-        <button data-ping class="nagusia">Bidali</button><button data-egiaztatu title="Gailu IPdun guztien arteko ping-ak">🔎 Egiaztatu sarea</button></div>
+      <div class="sim-ping"><b><span class="anim pausa" style="background-image:url(irudiak/ikonoak/anim-ping.png)" aria-hidden="true"></span> Ping</b><select data-p1 aria-label="Nondik"></select><span>→</span><select data-p2 aria-label="Nora"></select>
+        <button data-ping class="nagusia">Bidali</button><button data-egiaztatu title="Gailu IPdun guztien arteko ping-ak"><span class="anim pausa" style="background-image:url(irudiak/ikonoak/anim-ondo.png)" aria-hidden="true"></span> Egiaztatu sarea</button></div>
       <pre class="kontsola" aria-live="polite">Konfiguratu IPak eta probatu konexioa ping-arekin.</pre>
       <div class="sim-ekintzak">
-        <button data-json title="Deskargatu JSON">⬇️ JSON</button><button data-png title="Deskargatu irudia">🖼️ PNG</button>
+        <button data-json title="Deskargatu JSON"><img class="ik" src="irudiak/ikonoak/deskargatu.png" alt=""> JSON</button><button data-png title="Deskargatu irudia"><img class="ik" src="irudiak/ikonoak/logoa.png" alt=""> PNG</button>
         <label class="botoia" title="Kargatu JSON bat"><img class="ik" src="irudiak/ikonoak/inportatu.png" alt=""> Inportatu<input type="file" accept=".json" data-inp hidden></label>
         <button data-garbitu title="Dena ezabatu">🧹</button>
         ${atxiki ? '<button data-atxiki class="nagusia"><img class="ik" src="irudiak/ikonoak/atxiki.png" alt=""> Atxiki entregara</button>' : ''}</div>
     </div>
   </div>`;
   const $ = s => el.querySelector(s);
+  // Plays an animated icon (anim-*.png strip) twice, e.g. after a successful ping.
+  const jo = s => { const a = $(s); if (a) { a.classList.remove('jo'); void a.offsetWidth; a.classList.add('jo'); } };
   const svg = $('svg'), oihala = $('.sim-oihala'), konfig = $('.sim-konfig'), kontsola = $('.kontsola');
   const gai = id => S.gailuak.find(g => g.id === id);
   const pos = g => ikuspegia === 'fisikoa' ? [g.fx, g.fy] : [g.x, g.y];
@@ -495,8 +497,8 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
       const [, w, h] = OBJEKTUAK[d.obj];
       S.zonak.push({ id: 'z' + Date.now(), mota: d.obj, izena: izena.slice(0, 30), x: Math.round(ik.x + ik.w * .3), y: Math.round(ik.y + ik.h * .3), w, h }); marraztu();
     }
-    if ('ping' in d) { const r = ping(S, $('[data-p1]').value, $('[data-p2]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) animatu(r.bidea); el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
-    if ('egiaztatu' in d) { const r = egiaztapena(S); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
+    if ('ping' in d) { const r = ping(S, $('[data-p1]').value, $('[data-p2]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) { animatu(r.bidea); jo('.sim-ping b .anim'); } el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
+    if ('egiaztatu' in d) { const r = egiaztapena(S); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) jo('[data-egiaztatu] .anim'); el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
     if ('planoaKendu' in d && confirm('Inportatutako planoa kendu?')) { delete S.planoa; marraztu(); }
     if ('garbitu' in d && confirm('Diagrama osoa ezabatu?')) { S = { n: 0, gailuak: [], loturak: [], zonak: [] }; hautatua = null; marraztu(); konfigMarraztu(); }
     if ('json' in d) deskargatu(jsonBlob(), 'sarea.json');
