@@ -508,3 +508,5 @@ button:hover .anim.gainean, button:focus-visible .anim.gainean { animation: anim
 h1 .anim { width: 1.1em; height: 1.1em; vertical-align: -.1em; }
 @keyframes anim-6 { from { background-position-x: 0; } to { background-position-x: 100%; } }
 .epea.laster { color: var(--red-txt); font-weight: 500; }
+/* The waving hand sticks to «Kaixo,» at the start of the title, so it can never wrap alone onto another line. */
+.agurra { white-space: nowrap; }

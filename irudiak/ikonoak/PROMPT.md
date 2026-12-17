@@ -215,3 +215,44 @@ Cuando estén, dime «iconos D y E listos» y los conecto.
 
 ### Ojo al recortar
 Esta vez algunos iconos traían una raya del icono vecino porque la hoja no medía justo 4×256 (medía 1254 px). Pide a la IA el tamaño exacto, o avísame y limpio los bordes como hice con `iot`, `iptv`, `patchpanel`, `router`, `switch`, `tablet` y `tv`.
+
+---
+
+# Tercera tanda (17-12-2026, tarde): los últimos emojis → hoja F
+Las hojas D y E ya están conectadas. La web cambia sola cada emoji por su icono (mapa `EMOJI_IK` en `app.js`). Estos 17 aún no tienen dibujo y **siguen saliendo como emoji hasta que exista el PNG**: en cuanto guardes el fichero en esta carpeta y publiques, aparece sin tocar código.
+
+## Hoja F · Avisos, escenarios y averías (5×4, 17 iconos, las 3 últimas celdas vacías) → `f-hoja.png`
+| # | Fichero | Sustituye a | Dónde sale |
+|---|---|---|---|
+| 1 | `okerra.png` | ❌ | Nota suspendida, ping fallido |
+| 2 | `abisua.png` | ⚠️ | Avisos (sin grupos, onargarria) |
+| 3 | `giltza.png` | 🔑 | Cambiar contraseña |
+| 4 | `editatu.png` | ✏️ | «Jarraitu eta entregatu» |
+| 5 | `hurrengoa.png` | 👉 | «Hasi: ireki…» |
+| 6 | `berriz.png` | 🔁 | Práctica: «Berriro» |
+| 7 | `ebaluatu.png` | ⚖️ | PC muntaia: «Ebaluatu» |
+| 8 | `etxea.png` | 🏠 | Escenario «Etxeko sarea» |
+| 9 | `liburutegia.png` | 📚 | Escenario «Liburutegia» |
+| 10 | `fabrika.png` | 🏭 | Escenario «Enpresa» |
+| 11 | `estatistika.png` | 📊 | Resumen del ping |
+| 12 | `zalantza.png` | 🤔 | Cubo de ayuda: «Ez dut ulertu» |
+| 13 | `behera.png` | 👇 | Cubo de ayuda: «Ireki dizut gida» |
+| 14 | `tenperatura.png` | 🌡 | Práctica: sobrecalentamiento |
+| 15 | `motela.png` | 🐢🐌 | Práctica: equipo lento |
+| 16 | `begizta.png` | 🌀 | Práctica: reinicios en bucle |
+| 17 | `posta.png` | 📧 | Práctica: correo |
+
+### Bloque hoja F (pegar después del prompt maestro)
+```
+5 columns × 4 rows, 1280×1024 px, exactly 256×256 px per cell. Left to right, top to bottom. Cells 18, 19 and 20 stay fully transparent.
+1 red X mark on a rounded square · 2 yellow-orange warning triangle with "!" (only shape, no letters other than "!") · 3 golden key · 4 pencil, diagonal · 5 hand pointing right
+6 two circular arrows (retry) · 7 balance scale · 8 small house with a red roof · 9 three books on a shelf · 10 factory with a chimney
+11 bar chart with 3 bars · 12 thinking face (yellow, hand on chin) · 13 hand pointing down · 14 thermometer with red liquid · 15 snail with a grey shell
+16 blue swirl spiral · 17 envelope with an @ mark · 18 empty · 19 empty · 20 empty
+```
+
+### Cortar la hoja F (PowerShell, en esta carpeta)
+```powershell
+python -c "from PIL import Image; h=Image.open('f-hoja.png'); n='okerra abisua giltza editatu hurrengoa berriz ebaluatu etxea liburutegia fabrika estatistika zalantza behera tenperatura motela begizta posta'.split(); w,ht=h.width//5,h.height//4; [h.crop(((i%5)*w,(i//5)*ht,(i%5+1)*w,(i//5+1)*ht)).resize((128,128),Image.NEAREST).save(k+'.png') for i,k in enumerate(n)]"
+```
+Que quedan como texto a propósito: flechas (→ ←), cruz de cerrar (✕), ✓ ✗ y ➤ del cubo. Son tipografía, no emoji, y a ese tamaño se leen mejor.

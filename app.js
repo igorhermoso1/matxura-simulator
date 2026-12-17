@@ -23,6 +23,30 @@ const HURRENGOA = { esleitua: '👉 Hasi: ireki eta irakurri bezeroaren mezua', 
 const egoera = e => `<span class="egoera ${e}">${EGOERA[e] ?? e}</span>`;
 // Pixel-art icons (irudiak/ikonoak, prompt in PROMPT.md there); decorative, so empty alt: the text next to them says it.
 const ik = n => `<img class="ik" src="irudiak/ikonoak/${n}.png" alt="">`;
+// Every emoji the app shows (views, tools, toasts, customer data) becomes its pixel-art icon, in one place.
+// Unknown emoji stay as text; a missing PNG puts the emoji back. Inside <option> (no images allowed) the emoji is dropped.
+const EMOJI_IK = {'📨': 'bidali', '🧰': 'tresnak', '🖥': 'pc', '💻': 'laptop', '🛠': 'k-hardware', '🔍': 'egiaztatu', '🔎': 'egiaztatu', '❔': 'gida', '💡': 'gida', '📎': 'atxiki', '⏳': 'denbora', '⌛': 'denbora', '🏆': 'sailkapena', '📥': 'inportatu', '⬆': 'inportatu', '📂': 'inportatu', '➕': 'gehitu', '🗑': 'ezabatu', '🧹': 'ezabatu', '🆕': 'berria', '🔒': 'blokeatuta', '⛔': 'blokeatuta', '📤': 'entregak', '💾': 'gorde', '⚙': 'aukerak', '👥': 'kideak', '🏢': 'enpresa', '🔴': 'l-larria', '🟠': 'l-altua', '🟡': 'l-altua', '🔵': 'l-normala', '⚪': 'l-baxua', '🌐': 'k-sareak', '🏫': 'gela', '🏗': 'fisikoa', '📐': 'fisikoa', '🗺': 'fisikoa', '🔌': 'kableatu', '✅': 'ondo', '👋': 'agurra', '⬇': 'deskargatu', '📋': 'matxurak', '👍': 'k3', '😐': 'k2', '😬': 'k1', '💀': 'k1', '💰': 'faktura', '🗄': 'server', '🖨': 'printer', '📱': 'smartphone', '📺': 'tv', '📷': 'argazkia', '☎': 'iptv', '🔀': 'switch', '🛡': 'firewall', '📡': 'ap', '📶': 'ap_unifi', '☁': 'cloud', '🧑': 'kidea', '👨': 'kidea', '👩': 'kidea', '🧓': 'kidea', '👴': 'kidea', '🎨': 'kidea', '🛋': 'kidea', '🤖': 'kidea', '☕': 'kidea', '🎙': 'kidea', '🧪': 'kidea', '🎚': 'kidea', '🥽': 'kidea', '🎮': 'kidea', '❌': 'okerra', '⚠': 'abisua', '🔑': 'giltza', '✏': 'editatu', '👉': 'hurrengoa', '🔁': 'berriz', '⚖': 'ebaluatu', '🏠': 'etxea', '📚': 'liburutegia', '🏭': 'fabrika', '📊': 'estatistika', '🤔': 'zalantza', '👇': 'behera', '🔐': 'blokeatuta', '🚫': 'blokeatuta', '⚰': 'k1', '🌡': 'tenperatura', '🐢': 'motela', '🐌': 'motela', '🌀': 'begizta', '📧': 'posta'};
+const EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/u;
+const emojiSplit = new RegExp(`(${EMOJI.source})`, 'u'), emojiKendu = new RegExp(`${EMOJI.source}\\s*`, 'gu'), ikFalta = new Set();
+function emojiak(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), zer = [];
+  while (w.nextNode()) if (EMOJI.test(w.currentNode.data) && !w.currentNode.parentElement?.closest('script,style,textarea,svg')) zer.push(w.currentNode);
+  for (const n of zer) {
+    if (n.parentElement.closest('option')) { n.data = n.data.replace(emojiKendu, ''); continue; }
+    const z = n.data.split(emojiSplit), izena = e => EMOJI_IK[[...e.replace(/\uFE0F/g, '')][0]];
+    if (!z.some((x, i) => i % 2 && izena(x) && !ikFalta.has(izena(x)))) continue;
+    n.replaceWith(...z.map((x, i) => {
+      const iz = i % 2 && izena(x);
+      if (!iz || ikFalta.has(iz)) return x;
+      const img = new Image(); img.className = 'ik'; img.alt = ''; img.src = `irudiak/ikonoak/${iz}.png`;
+      img.onerror = () => { ikFalta.add(iz); img.replaceWith(x); };
+      return img;
+    }).filter(x => x !== ''));
+  }
+}
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(x => x.nodeType === 1 ? emojiak(x) : x.parentNode && emojiak(x.parentNode))))
+  .observe(document.body, { childList: true, subtree: true });
+emojiak(document.body);
 // Animated icons: 6-frame strips (irudiak/ikonoak/anim-*.png). kl: 'beti' loops, 'hiru' plays 3 times, 'gainean' plays on button hover.
 const an = (n, kl = 'beti') => `<span class="anim ${kl}" style="background-image:url(irudiak/ikonoak/anim-${n}.png)" aria-hidden="true"></span>`;
 const IKONOA = { hardware: ik('k-hardware'), 'so-instalazioa': ik('k-so'), 'active-directory': ik('k-ad'), 'bitlocker-zifratzea': ik('k-bitlocker'), malware: ik('k-malware'), sareak: ik('k-sareak'), 'diagrama-logikoa': ik('k-diagrama') };
@@ -236,7 +260,7 @@ async function taldearenak() {
   const kont = k => zer.filter(e => k.includes(e.egoera)).length, prest = prestigioa(zer);
   const kidea = id => kideak.find(k => k.id === id);
   hila ??= new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  await pantaila('<i class="hasiera" hidden></i>' + goiburua(`Kaixo, ${esc(enpresa?.izena ?? ni.izena)}! ${an('agurra', 'hiru')}`,
+  await pantaila('<i class="hasiera" hidden></i>' + goiburua(`<span class="agurra">${an('agurra', 'hiru')} Kaixo,</span> ${esc(enpresa?.izena ?? ni.izena)}!`,
       'Zuen matxura-mahaia: lehenetsi, banatu taldekideen artean eta entregatu epea bukatu baino lehen. Sakatu lerro bat irekitzeko.',
       url[enpresa?.logoa] ? `<img class="enpresa-logoa" src="${esc(url[enpresa.logoa])}" alt="${esc(enpresa.izena)}">` : '') +
     zenbakiak([[kont(['esleitua']), 'Hasteko', 'gorria'], [kont(['lanean']), 'Lanean', 'horia'], [kont(['entregatua']), 'Zuzentzeko zain'],
