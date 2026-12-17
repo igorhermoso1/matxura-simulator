@@ -13,6 +13,11 @@ export const MOTAK = {
   ap: ['Sarbide-puntua', '📡', 'ap hari'], ap_unifi: ['Ubiquiti UniFi AP', '📶', 'ap hari'], cloud: ['Internet', '☁️', ''],
 };
 const du = (g, e) => MOTAK[g.mota][2].split(' ').includes(e);
+// Device icons as data URLs, so the PNG export (an SVG drawn as an image) includes them.
+const ikonoDatua = {};
+const ikonoakKargatu = () => Promise.all(Object.keys(MOTAK).filter(k => !ikonoDatua[k]).map(k => fetch(`irudiak/ikonoak/${k}.png`)
+  .then(r => r.ok ? r.blob() : null).then(b => b && new Promise(res => { const f = new FileReader(); f.onload = () => res(ikonoDatua[k] = f.result); f.readAsDataURL(b); }))
+  .catch(() => {})));
 
 // [izenburua, argibidea, gailuak [mota, x, y], loturak [i, j]]
 const ESZENATOKIAK = {
@@ -154,7 +159,7 @@ export function garbitu(j) {
 }
 
 // Physical-plan objects: [button, default w, default h, min size]. Rooms have a name; the rest are furniture/structure.
-export const OBJEKTUAK = { gela: ['▭ Gela', 640, 420, 150], horma: ['🧱 Horma', 400, 16, 10], atea: ['🚪 Atea', 90, 16, 10],
+export const OBJEKTUAK = { gela: ['▭ Gela', 640, 420, 150], horma: ['🧱 Horma', 400, 16, 10], atea: ['<img class="ik" src="irudiak/ikonoak/atea.png" alt=""> Atea', 90, 16, 10],
   mahaia: ['🪑 Mahaia', 160, 80, 30], rack: ['🗄️ Racka', 80, 120, 30] };
 // Floor-plan templates: [mota, x, y, w, h, izena]. Only the plan changes; devices keep their places.
 const ilara = (mota, x0, y0, n, dx, w, h, dy = 0) => Array.from({ length: n }, (_, i) => [mota, x0 + i * dx, y0 + i * dy, w, h]);
@@ -215,7 +220,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
       <div class="taldeka" role="group" aria-label="Tresna">
         <button data-mo="mugitu" title="Hautatu eta mugitu (V)">✋ Hautatu</button>
         <button data-mo="konektatu" title="Kablea jarri bi gailuren artean (C)">🔌 Kableatu</button>
-        <button data-mo="ezabatu" title="Ezabatu (D)">🗑️ Ezabatu</button></div>
+        <button data-mo="ezabatu" title="Ezabatu (D)"><img class="ik" src="irudiak/ikonoak/ezabatu.png" alt=""> Ezabatu</button></div>
       <span data-fis class="taldeka" role="group" aria-label="Planoa" hidden>${Object.entries(OBJEKTUAK).map(([k, [t]]) => `<button data-obj="${k}">${t}</button>`).join('')}</span>
       <span data-fis-planoa class="taldeka" role="group" aria-label="Plano inportatua" hidden>
         <label class="botoia" title="Plano baten irudia (PNG, JPG): hormen azpian geratzen da">🗺️ Planoa inportatu<input type="file" accept="image/png,image/jpeg,image/webp" data-planoa hidden></label>
@@ -226,7 +231,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
         ${Object.entries(ESZENATOKIAK).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select>
     </div>
     <aside class="sim-paleta" aria-label="Gailuak">${TALDEAK.map(([t, motak]) => `<h4>${t}</h4><div>${motak.map(k =>
-      `<button data-gehitu="${k}" draggable="true" title="Arrastatu oihalera edo sakatu: ${MOTAK[k][0]}"><span>${MOTAK[k][1]}</span>${MOTAK[k][0]}</button>`).join('')}</div>`).join('')}</aside>
+      `<button data-gehitu="${k}" draggable="true" title="Arrastatu oihalera edo sakatu: ${MOTAK[k][0]}"><img class="ik" src="irudiak/ikonoak/${k}.png" alt="">${MOTAK[k][0]}</button>`).join('')}</div>`).join('')}</aside>
     <div class="sim-oihala" tabindex="0" aria-label="Oihala. Ezabatu: Supr; utzi: Esc">
       <svg role="img" aria-label="Sarearen diagrama" preserveAspectRatio="xMidYMid meet"></svg>
       <div class="sim-zooma"><button data-zoom="0.8" title="Txikiagotu">−</button><span data-ehuneko>100%</span><button data-zoom="1.25" title="Handiagotu">+</button><button data-egokitu title="Dena ikusi">⤢</button></div>
@@ -239,9 +244,9 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
       <pre class="kontsola" aria-live="polite">Konfiguratu IPak eta probatu konexioa ping-arekin.</pre>
       <div class="sim-ekintzak">
         <button data-json title="Deskargatu JSON">⬇️ JSON</button><button data-png title="Deskargatu irudia">🖼️ PNG</button>
-        <label class="botoia" title="Kargatu JSON bat">⬆️ Inportatu<input type="file" accept=".json" data-inp hidden></label>
+        <label class="botoia" title="Kargatu JSON bat"><img class="ik" src="irudiak/ikonoak/inportatu.png" alt=""> Inportatu<input type="file" accept=".json" data-inp hidden></label>
         <button data-garbitu title="Dena ezabatu">🧹</button>
-        ${atxiki ? '<button data-atxiki class="nagusia">📎 Atxiki entregara</button>' : ''}</div>
+        ${atxiki ? '<button data-atxiki class="nagusia"><img class="ik" src="irudiak/ikonoak/atxiki.png" alt=""> Atxiki entregara</button>' : ''}</div>
     </div>
   </div>`;
   const $ = s => el.querySelector(s);
@@ -302,7 +307,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
           ${hau ? `<rect x="${x - 84}" y="${y - 70}" width="168" height="140" rx="30" fill="none" stroke="#E8183A" stroke-width="5" stroke-dasharray="${g.id === lotuNondik ? '12 8' : ''}"/>` : ''}
           <rect x="${x - 72}" y="${y - 58}" width="144" height="116" rx="24" fill="#fff" stroke="${hau ? '#E8183A' : '#c9d6e8'}" stroke-width="2.5" filter="url(#itzala)"/>
           <rect x="${x - 72}" y="${y - 58}" width="144" height="10" rx="5" fill="${MOTAK[g.mota][2].includes('ip') ? '#003082' : MOTAK[g.mota][2].includes('ap') ? '#1f9fc0' : '#E8183A'}"/>
-          <text x="${x}" y="${y + 26}" text-anchor="middle" font-size="58">${MOTAK[g.mota][1]}</text>
+          <image href="${ikonoDatua[g.mota] ?? `irudiak/ikonoak/${g.mota}.png`}" x="${x - 36}" y="${y - 40}" width="72" height="72" style="image-rendering:pixelated"/>
           <text x="${x}" y="${y + 94}" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="27" font-weight="700" fill="#0f1e3d" paint-order="stroke" stroke="#fff" stroke-width="6">${esc(g.izena)}</text>
           ${!fis && ip ? `<text x="${x}" y="${y + 125}" text-anchor="middle" font-family="Cascadia Mono,Consolas,monospace" font-size="22" fill="#003082" paint-order="stroke" stroke="#fff" stroke-width="6">${esc(ip)}${g.k.vlan ? ' · VLAN ' + esc(g.k.vlan) : ''}</text>` : ''}</g>`;
       }).join('')}
@@ -356,7 +361,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     }
     const sar = (k, l, ph = '') => `<label>${l}<input data-k="${k}" value="${esc(g.k[k])}" placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
     const ap = du(g, 'ap'), hari = du(g, 'hari');
-    konfig.innerHTML = `<h3><span>${MOTAK[g.mota][1]}</span> ${esc(MOTAK[g.mota][0])}</h3>
+    konfig.innerHTML = `<h3><img class="ik" src="irudiak/ikonoak/${g.mota}.png" alt=""> ${esc(MOTAK[g.mota][0])}</h3>
       <label>Izena<input data-izena value="${esc(g.izena)}" maxlength="30"></label>
       ${du(g, 'ip') ? `<h4>IPv4</h4>${sar('ip', 'IP helbidea', '192.168.1.10')}<small data-ipmez></small>${sar('mask', 'Maskara', '255.255.255.0')}
         ${sar('gw', 'Gateway (atebidea)', '192.168.1.1')}${sar('dns', 'DNS', '8.8.8.8')}${sar('vlan', 'VLAN', '10')}` : ''}
@@ -368,7 +373,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
       ${hari && !ap ? `<h4>WiFi</h4>${sar('ssid', 'Konektatutako SSIDa')}${sar('pass', 'Pasahitza')}` : ''}
       ${!du(g, 'ip') && g.mota !== 'router' && !ap ? '<p class="laguntza">Gailu honek ez du IP konfiguraziorik behar (2. geruza edo kanpoko sarea).</p>' : ''}
       <p class="laguntza">🔌 ${S.loturak.filter(l => l.a === g.id || l.b === g.id).length} kable</p>
-      <button data-kendu>🗑️ Ezabatu gailua</button>`;
+      <button data-kendu><img class="ik" src="irudiak/ikonoak/ezabatu.png" alt=""> Ezabatu gailua</button>`;
     const band = konfig.querySelector('select[data-k="band"]'); if (band) band.value = g.k.band;
     egiaztatu(g);
   }
@@ -538,6 +543,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
   const jsonBlob = () => new Blob([JSON.stringify({ tresna: 'matxura-sarea', bertsioa: 1, ...S }, null, 2)], { type: 'application/json' });
   // Picture of the current view, cropped to its content, without selection or handles.
   async function pngBlob() {
+    await ikonoakKargatu(); // the PNG is drawn from an SVG data URL, which can't fetch external images
     esportatzen = true; marraztu();
     const b = muga(80), eskala = Math.min(2, 2400 / Math.max(b.w, b.h)), W = Math.round(b.w * eskala), H = Math.round(b.h * eskala);
     const xml = new XMLSerializer().serializeToString(svg)

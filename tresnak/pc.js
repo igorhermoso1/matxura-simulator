@@ -154,8 +154,8 @@ export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldat
           <div class="barra ${tot > max ? 'gainditua' : ''}"><span style="width:${ehuneko}%"></span></div></div></div>
       <div class="sarea-barra">
         <button data-ebal class="nagusia">⚖️ Ebaluatu</button><button data-txt>⬇️ Zerrenda (.txt)</button>
-        ${atxiki ? '<button data-atxiki class="nagusia">📎 Atxiki entregara</button>' : ''}
-        <details class="faktura-aukerak"><summary class="botoia">🧾 Faktura</summary><form data-faktura>
+        ${atxiki ? '<button data-atxiki class="nagusia"><img class="ik" src="irudiak/ikonoak/atxiki.png" alt=""> Atxiki entregara</button>' : ''}
+        <details class="faktura-aukerak"><summary class="botoia"><img class="ik" src="irudiak/ikonoak/faktura.png" alt=""> Faktura</summary><form data-faktura>
           <label>Zenbakia <input name="zenbakia" required maxlength="20" value="F-${new Date().getFullYear()}-001"></label>
           <label>Erosketa data <input name="data" type="date" required value="${new Date().toISOString().slice(0, 10)}"></label>
           <label>Hornitzailea <input name="hornitzailea" required maxlength="60" value="PcComponentes"></label>

@@ -123,4 +123,95 @@ Guarda las hojas como `ui-hoja.png`, `sarea-hoja.png` y `maila-hoja.png` y ejecu
 python -c "from PIL import Image; H={'ui-hoja.png':(4,4,'entregak matxurak bidali tresnak mahaia atxiki gorde ezabatu inportatu inprimatu egutegia sailkapena kideak enpresa faktura denbora'),'sarea-hoja.png':(5,4,'pc laptop server printer smartphone tablet tv camera iptv iot nas switch hub patchpanel router firewall ap ap_unifi cloud atea'),'maila-hoja.png':(4,4,'k-hardware k-so k-ad k-bitlocker k-malware k-sareak k-diagrama blokeatuta k1 k2 k3 k4 m-hasiberria m-teknikaria m-aditua m-maisua')}; [[(lambda h,w,ht: h.crop(((i%c)*w,(i//c)*ht,(i%c+1)*w,(i//c+1)*ht)).resize((128,128),Image.NEAREST).save(n+'.png'))(Image.open(f),Image.open(f).width//c,Image.open(f).height//r) for i,n in enumerate(ns.split())] for f,(c,r,ns) in H.items()]"
 ```
 
-Después dime «iconos listos» y los conecto en la web (hoy no están conectados: solo existe esta lista).
+✅ Generados y conectados en la web el 17-12-2026.
+
+---
+
+# Segunda tanda (17-12-2026): iconos que faltan + iconos animados
+
+Los 52 de arriba **ya están conectados** en la web (pestañas, botones, categorías, caritas, niveles, simulador de red y plano). Lo que sigue son los emojis que aún quedan y los iconos que ganan con una pequeña animación (como el cubo rojo, que ya es un sprite de 6 fotogramas).
+
+## Hoja D · Iconos estáticos que faltan (5×5) → `d-hoja.png`
+
+| # | Fichero | Hoy | Dónde |
+|---|---|---|---|
+| 1 | `kidea.png` | 👤 | Miembro sin foto, responsable de una matxura |
+| 2 | `argazkia.png` | 📷 | «Argazkia aukeratu / Aldatu» (foto de un miembro) |
+| 3 | `logoa.png` | 🖼️ | «Logoa aukeratu» y exportar PNG del simulador |
+| 4 | `gehitu.png` | ➕ | «Matxura berria», «Gehitu kidea» |
+| 5 | `deskargatu.png` | ⬇️ | Notas CSV, JSON del simulador |
+| 6 | `aukerak.png` | ⚙️ | «Aukerak» de la ficha de matxura |
+| 7 | `historia.png` | 📜 | «Historia» de la matxura |
+| 8 | `katea.png` | 🔗 | Escape room (matxura anterior) |
+| 9 | `gida.png` | ❔ | Botón «Gida» del menú |
+| 10 | `berria.png` | 🆕 | Matxura nueva de un cliente |
+| 11 | `l-larria.png` | 🔴 | Prioridad urgente |
+| 12 | `l-altua.png` | 🟠 | Prioridad alta |
+| 13 | `l-normala.png` | 🔵 | Prioridad normal |
+| 14 | `l-baxua.png` | ⚪ | Prioridad baja |
+| 15 | `domina-2.png` | 🥈 | 2.º en el ranking |
+| 16 | `domina-3.png` | 🥉 | 3.º en el ranking |
+| 17 | `gela.png` | ▭ | Plano: aula/sala |
+| 18 | `horma.png` | 🧱 | Plano: pared |
+| 19 | `mahaia-obj.png` | 🪑 | Plano: mesa |
+| 20 | `rack.png` | 🗄️ | Plano: rack |
+| 21 | `logikoa.png` | 🧠 | Simulador: vista lógica |
+| 22 | `fisikoa.png` | 🏗️ | Simulador: vista física (plano) |
+| 23 | `hautatu.png` | ✋ | Simulador: modo seleccionar/mover |
+| 24 | `kableatu.png` | 🔌 | Simulador: modo cablear |
+| 25 | `egiaztatu.png` | 🔎 | «Egiaztatu sarea» |
+
+### Bloque hoja D (pegar después del prompt maestro)
+```
+5 columns × 5 rows, 1280×1280 px. Left to right, top to bottom:
+1 neutral user bust (no face details, navy shirt) · 2 photo camera · 3 framed picture (mountain + sun) · 4 big plus sign on a rounded square · 5 down arrow into a tray
+6 cog wheel · 7 rolled parchment scroll · 8 two chain links · 9 question mark in a speech bubble · 10 small starburst badge (no letters)
+11 red flag, waving · 12 orange flag · 13 sky-blue flag · 14 white/light-grey flag · 15 silver medal (greys + sky ribbon)
+16 bronze medal (use dark red + grey shades, red ribbon) · 17 room outline seen from above (rectangle with a door gap) · 18 brick wall segment · 19 office desk with a chair · 20 server rack cabinet, front view
+21 brain made of circuit lines · 22 floor plan sheet with a ruler · 23 open hand (pointer/select) · 24 network cable plug (RJ45) · 25 magnifying glass over a small network of 3 dots
+```
+
+## Hoja E · Iconos animados (mini spritesheets) → `e-anim-hoja.png`
+
+Cada icono animado es **una fila de 6 fotogramas** (como el cubo `asistente-sprite.webp`). La web los reproduce con CSS `steps(6)`, en bucle o una sola vez.
+
+| Fila | Fichero | Hoy | Animación | Dónde se usará |
+|---|---|---|---|---|
+| 1 | `anim-agurra.png` | 👋 | Mano que saluda (ida y vuelta) | Saludo «Kaixo, …!» del grupo (una vez al entrar) |
+| 2 | `anim-denbora.png` | ⏱️ | La aguja gira y el botón rojo late | Cuenta atrás cuando queda menos de 1 día |
+| 3 | `anim-bidali.png` | 📨 | El sobre sale volando con estela | Al enviar una matxura / entregar |
+| 4 | `anim-gorde.png` | 💾 | El disquete baja y aparece un ✓ | Al guardar (una vez) |
+| 5 | `anim-desblokeatu.png` | 🔓 | El candado se abre | Escape room: siguiente matxura desbloqueada |
+| 6 | `anim-garaikurra.png` | 🏆 | Destello que recorre la copa + chispas | 1.º del ranking, nivel Maisua |
+| 7 | `anim-ping.png` | 📡 | Un paquete (cuadradito rojo) viaja entre dos PCs | Ping correcto en el simulador |
+| 8 | `anim-ondo.png` | ✅ | Marca de verificación que aparece con rebote | Comprobación de red correcta, entrega OK |
+
+### Bloque hoja E (pegar después del prompt maestro)
+```
+ANIMATION SPRITE SHEET. 6 columns × 8 rows, 1536×2048 px, cells exactly 256×256, transparent background.
+Each ROW is one short looping animation of the same object in 6 frames, left to right; the object stays in the same place and size
+in every frame (only the moving part changes), so the frames can be played with CSS steps(6). First and last frame must connect smoothly.
+Same pixel-art style, palette, outline and red accent as the static icons.
+Row 1: a raised open hand waving: tilts left, centre, right, centre, left, centre (small motion lines on the outer frames).
+Row 2: a stopwatch: the hand goes round in 6 steps; on frames 1 and 4 the red top button is pressed down slightly.
+Row 3: an envelope with a red seal flying to the right: frames move it a little and add 1–3 speed lines behind, frame 6 = frame 1.
+Row 4: a floppy disk: frames 1–3 it dips down a few pixels, frames 4–6 a small red check mark pops above it and fades.
+Row 5: a padlock: closed (frames 1–2), shackle rises (3–4), open with tiny sparkles (5–6).
+Row 6: a trophy with the red cube on top: a white diagonal shine sweeps across the cup from left to right; tiny sparkles on frame 6.
+Row 7: two small PCs at the left and right edges joined by a navy cable; a red square packet travels along the cable from left to right.
+Row 8: a sky-blue rounded square; a white check mark draws itself (frames 1–4), then the square bounces once (frames 5–6).
+```
+
+### Cortar la hoja E en 8 tiras (PowerShell, en esta carpeta)
+Cada fila se guarda como **una tira de 6 fotogramas** (no se separan los fotogramas):
+```powershell
+python -c "from PIL import Image; h=Image.open('e-anim-hoja.png'); n='agurra denbora bidali gorde desblokeatu garaikurra ping ondo'.split(); r=h.height//8; [h.crop((0,i*r,h.width,(i+1)*r)).resize((6*128,128),Image.NEAREST).save(f'anim-{k}.png') for i,k in enumerate(n)]"
+```
+Y la hoja D como las anteriores:
+```powershell
+python -c "from PIL import Image; h=Image.open('d-hoja.png'); n='kidea argazkia logoa gehitu deskargatu aukerak historia katea gida berria l-larria l-altua l-normala l-baxua domina-2 domina-3 gela horma mahaia-obj rack logikoa fisikoa hautatu kableatu egiaztatu'.split(); w,ht=h.width//5,h.height//5; [h.crop(((i%5)*w,(i//5)*ht,(i%5+1)*w,(i//5+1)*ht)).resize((128,128),Image.NEAREST).save(k+'.png') for i,k in enumerate(n)]"
+```
+Cuando estén, dime «iconos D y E listos» y los conecto.
+
+### Ojo al recortar
+Esta vez algunos iconos traían una raya del icono vecino porque la hoja no medía justo 4×256 (medía 1254 px). Pide a la IA el tamaño exacto, o avísame y limpio los bordes como hice con `iot`, `iptv`, `patchpanel`, `router`, `switch`, `tablet` y `tv`.

@@ -292,6 +292,7 @@ body:has(.sim) { overflow: hidden; }
 .sim .sim-paleta button { flex-direction: column; gap: .1rem; height: auto; min-height: 64px; padding: .4rem .2rem; font-size: .72rem; line-height: 1.15;
   border-color: var(--line); border-radius: var(--r); text-align: center; white-space: normal; cursor: grab; }
 .sim-paleta button span { font-size: 1.5rem; }
+.sim-paleta button .ik { width: 30px; height: 30px; vertical-align: 0; }
 .sim-paleta button:hover { border-color: var(--navy); background: var(--sky-2); transform: translate(-2px, -2px); box-shadow: 2px 2px 0 var(--navy); }
 .sim-oihala { grid-area: oihala; position: relative; overflow: hidden; outline: none; }
 .sim-oihala svg { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
@@ -430,7 +431,9 @@ small.kritikoa, li.kritikoa { color: var(--red-txt); } small.abisua, li.abisua {
 #atzealdea::after { content: ""; position: absolute; inset: 0; }
 body:has(.saioa, main > .kargatzen, main .hasiera) #atzealdea { display: block; }
 body:has(.saioa, main > .kargatzen) #atzealdea::after { background: radial-gradient(ellipse at 50% 40%, #00225e10 30%, #00225e99 100%); }
-body:has(main .hasiera) #atzealdea::after { background: linear-gradient(#f4f4f059, #f4f4f0d9 38vh, var(--bg) 70vh); }
+body:has(main .hasiera) #atzealdea::after { background: linear-gradient(#f4f4f00d, #f4f4f080 45vh, #f4f4f0b3 85vh); }
+/* Home pages: white panels let the video show through (frosted glass), text keeps its contrast. */
+body:has(main .hasiera) :is(.orri-goiburua, .txartela, .zenbakia, table) { background-color: #ffffffcc; backdrop-filter: blur(6px); }
 body:has(.saioa, main .hasiera) { background: transparent; }
 body:has(.saioa) .saioa { box-shadow: 8px 8px 0 var(--sky); }
 body:has(main > .kargatzen) .kargatzen { color: var(--white); }
@@ -455,3 +458,42 @@ body:has(main > .kargatzen) .kargatzen { color: var(--white); }
 .distira[open] > summary::after { animation: none; display: none; }
 @keyframes distira { 0%, 70% { left: -60%; } 100% { left: 130%; } }
 @media (prefers-reduced-motion: reduce) { .distira > summary::after { display: none; } }
+
+/* Pixel-art icons (irudiak/ikonoak): same size as the text around them. */
+.ik { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; image-rendering: pixelated; object-fit: contain; }
+nav button .ik { margin-right: .35rem; }
+.ikonoa .ik { width: 1.6rem; height: 1.6rem; vertical-align: 0; }
+.tresna-ikonoa .ik { width: 2.6rem; height: 2.6rem; vertical-align: 0; }
+.aurpegia .ik { width: 1.6rem; height: 1.6rem; }
+.aurpegiak .ik { width: 2.6rem; height: 2.6rem; }
+.enpresa-aurrebista > .ik { width: 72px; height: 72px; }
+h1 .ik, h2 .ik { width: 1.1em; height: 1.1em; vertical-align: -.12em; }
+
+/* ---------- Transitions: everything that appears, disappears or opens shows its whole motion ---------- */
+/* 1) View swaps (app.js pantaila → View Transitions API): the page cross-fades; named cards/rows morph to their new place,
+      new ones grow in and removed ones shrink out. */
+.orri-goiburua { view-transition-name: goiburua; }
+::view-transition-group(*) { animation-duration: .38s; animation-timing-function: var(--ease); }
+::view-transition-new(*):only-child { animation: vt-sartu .38s var(--ease) both; }
+::view-transition-old(*):only-child { animation: vt-irten .3s var(--ease) both; }
+@keyframes vt-sartu { from { opacity: 0; transform: scale(.8); } }
+@keyframes vt-irten { to { opacity: 0; transform: scale(.8); } }
+/* 2) Dialogs (matxura card, guide): fade and lift in, sink out; the backdrop fades too. */
+dialog { transition: opacity .28s var(--ease), translate .28s var(--ease), scale .28s var(--ease), overlay .28s allow-discrete, display .28s allow-discrete;
+  opacity: 0; translate: 0 14px; scale: .97; }
+dialog[open] { opacity: 1; translate: 0; scale: 1; }
+@starting-style { dialog[open] { opacity: 0; translate: 0 14px; scale: .97; } }
+dialog::backdrop { transition: background-color .28s var(--ease), overlay .28s allow-discrete, display .28s allow-discrete; }
+@starting-style { dialog[open]::backdrop { background-color: transparent; } }
+/* 3) Toast and the cube's chat window: rise in, drop out. */
+#mezua, .kubo-leihoa { transition: opacity .25s var(--ease), translate .25s var(--ease), display .25s allow-discrete; }
+#mezua[hidden], .kubo-leihoa[hidden] { display: none; opacity: 0; translate: 0 12px; }
+@starting-style { #mezua:not([hidden]), .kubo-leihoa:not([hidden]) { opacity: 0; translate: 0 12px; } }
+/* 4) Folding panels (➕ Matxura berria, ⚙️ Aukerak, Faktura…): height unfolds and folds back. */
+:root { interpolate-size: allow-keywords; }
+details::details-content { block-size: 0; overflow: clip; transition: block-size .32s var(--ease), content-visibility .32s allow-discrete; }
+details[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) {
+  dialog, dialog::backdrop, #mezua, .kubo-leihoa, details::details-content { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
