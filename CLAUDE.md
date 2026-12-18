@@ -11,16 +11,17 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 
 ## Ficheros clave
 - `index.html`, `app.js` (los tres portales), `style.css` (diseño nuevo según `DESIGN.md`), `style-zaharra.css` (diseño anterior: para volver, cambiar `style.css` por `style-zaharra.css` en `index.html`), `config.js` (clave pública *publishable*).
-- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql`, `supabase/migrazioa-02.sql`, `supabase/migrazioa-03.sql`, `supabase/migrazioa-04.sql`, `supabase/migrazioa-05.sql` (en este orden): esquema, RLS y triggers. La 04 borra lo de la 03 (incidencias reales, descartadas) y añade la mesa de ayuda de los grupos: prioridad, responsable, caritas de calidad, prestigio y empresa (`enpresak`).
+- `supabase/schema.sql`, `supabase/baimenak.sql`, `supabase/migrazioa-01.sql`, `supabase/migrazioa-02.sql`, `supabase/migrazioa-03.sql`, `supabase/migrazioa-04.sql`, `supabase/migrazioa-05.sql`, `supabase/migrazioa-06.sql`, `supabase/migrazioa-07.sql` (en este orden): esquema, RLS y triggers. La 04 borra lo de la 03 (incidencias reales, descartadas) y añade la mesa de ayuda de los grupos: prioridad, responsable, caritas de calidad, prestigio y empresa (`enpresak`). La 06 añade Nestro real (`nestro_askatu()`, solo profesor: −12 h o requisito extra) y mete `esleipenak` en Realtime. La 07 añade el PIN de 4 cifras por miembro (`kide_pinak`, ilegible; `pin_jarri`, `pin_egiaztatu`, `kidea_aldatu`, `entregatu`): miembro con PIN solo se cambia con su PIN, la entrega la firma un miembro (`esleipenak.entregatzailea`) y en el taller cada PC mueve solo su avatar; y las frases por profesor (`irakasle_esaldiak`, cada uno solo las suyas).
 - `tresnak/`: herramientas nativas que se cargan con `import()`:
   - `sarea.js`: simulador de red estilo draw.io;
   - `pc.js`: PC muntaia;
   - `praktika.js`: práctica de averías;
   - `laguntzailea.js`: el cubo de ayuda (preguntas frecuentes, sin IA).
-- Iconos pixel art en `irudiak/ikonoak/` (en `app.js`, `ik('nombre')`; el prompt para generar más está en `irudiak/ikonoak/PROMPT.md`). Las hojas `*-hoja.png` no se suben.
+  - `tailerra.js`: el taller isométrico (lobby): avatares, muebles, cámara, visitas de profesores, Nestro, lorpenak, día/noche.
+- Iconos pixel art en `irudiak/ikonoak/` (tras añadir iconos nuevos: `python zentratu.py` en esa carpeta los centra con el mismo margen; los de sonido salen de `soinu-ikonoak.py`) (en `app.js`, `ik('nombre')`; el prompt para generar más está en `irudiak/ikonoak/PROMPT.md`). Las hojas `*-hoja.png` no se suben.
 - Cambiar una vista: `await pantaila(html)` (View Transitions), nunca `app.innerHTML =` directo; las tarjetas/filas que deben «deslizarse» llevan `view-transition-name` único.
 - Avatares del lobby: catálogo `AVATARRAK` (10 claves) en `app.js`; hojas de juego `irudiak/avatarrak/jokoa/<clave>.png` (celdas 64×112) generadas con `normalizatu.py` desde las imágenes de ChatGPT (`irudiak/avatarrak/PROMPT.md`). La 05 impide repetir avatar dentro de un grupo.
-- `proba/`: `npm test` (RLS, sarea + planoa, pc + faktura, laguntzailea).
+- `proba/`: `npm test` (RLS de todas las migraciones, sarea + planoa + DHCP/DNS, pc + faktura, laguntzailea). `proba/tailerra.html`: banco local del taller con miembros inventados (`python -m http.server 8765` desde la raíz).
 - `katalogoa.json`: **local, en .gitignore** (contiene las soluciones). El profesor lo importa desde «Matxurak».
 
 ## Normas
@@ -39,3 +40,6 @@ Web de prácticas de averías («matxurak») para el CFGM SMR de Harrobia Ikasto
 - `matxura-berria`: añadir una matxura a `katalogoa.json`.
 - `migrazioa-berria`: cambio de base de datos (SQL + test PGlite + el usuario lo ejecuta + comprobar con el MCP).
 - `argitaratu`: publicar (tests, `?v=`, revisar secretos, push, comprobar la web).
+- Sonido: efectos en `sounds/`, música en `music/` (lista `MUSIKA` en `app.js`); ambos apagados por defecto.
+- Identidad dentro de un grupo: todos entran con la cuenta del grupo (t1…); cada miembro tiene un PIN (migrazioa-07). Con PIN: cambiar/borrar ese miembro, entregar (firma) y mover su avatar en el taller.
+- **Publicar ≠ commit:** si un cambio espera una migración, queda en un commit local y la web sigue con la versión anterior. Decirlo siempre de forma explícita al usuario.
