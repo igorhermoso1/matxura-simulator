@@ -151,6 +151,7 @@ export function pc(el, { bezeroa, gakoa = 'librea', atxiki, bezeroak = [], aldat
     }
     const tot = guztira(b), max = c.requirements.maxBudget, ehuneko = Math.min(100, Math.round(tot / max * 100));
     const e = emaitza && ebaluatu(c, b);
+    if (e && !e.arazoak.some(([m]) => m === 'kritikoa')) el.dispatchEvent(new CustomEvent('pc-ondo', { bubbles: true })); // badge «PC sin errores»
     el.innerHTML = `<div class="pc">
       <div class="txartela pc-bezeroa"><span class="avatarra">${c.avatar}</span>
         <div><strong>${esc(c.name)}</strong> <small>${esc(c.context)}${c.job ? ' · ' + esc(c.job) : ''}</small>

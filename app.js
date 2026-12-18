@@ -142,6 +142,7 @@ function intsigniak(zer) {
   const ebal = zer.filter(e => e.egoera === 'ebaluatua'), ent = zer.filter(e => e.entrega_data);
   return [
     ['Lehen ping-a', 'ping', !!localStorage.getItem('lorpena-ping-' + ni.id), 'Ping bat ondo egin sare-simulagailuan'],
+    ['PC akatsik gabe', 'pc', !!localStorage.getItem('lorpena-pc-' + ni.id), 'PC muntaia bat akats kritikorik gabe ebaluatu'],
     ['Lehen entrega', 'entregak', ent.length > 0, 'Matxura bat entregatu'],
     ['Garaiz!', 'denbora', zer.some(garaiz), 'Matxura bat epea bukatu baino lehen entregatu'],
     ['Bezero pozik', 'k4', ebal.some(e => e.kalitatea === 4), '«Oso eskertuta» kalitatea lortu'],
@@ -151,6 +152,7 @@ function intsigniak(zer) {
 }
 const intsigniaZerrenda = l => `<ul class="intsigniak">${l.map(b => `<li class="${b.lortua ? 'lortua' : ''}" title="${b.azalpena}">${ik(b.ikonoa)}<span><b>${b.izena}</b><small>${b.lortua ? 'Lortuta' : b.azalpena}</small></span></li>`).join('')}</ul>`;
 document.addEventListener('ping', e => { if (e.detail.ok && e.detail.bidea && ni?.id) localStorage.setItem('lorpena-ping-' + ni.id, '1'); });
+document.addEventListener('pc-ondo', () => { if (ni?.id) localStorage.setItem('lorpena-pc-' + ni.id, '1'); });
 // Duration of a matxura: 1–5 days, stored as hours from the assignment (matxurak.epea_orduak).
 const iraupena = h => h ? (h % 24 ? `${h} h` : `${h / 24} egun`) : 'Epe gabe';
 const iraupenAukerak = h => `<option value="">Epe gabe</option>${[1, 2, 3, 4, 5].map(d => `<option value="${d * 24}" ${h === d * 24 ? 'selected' : ''}>${d} egun</option>`).join('')}
@@ -552,7 +554,7 @@ async function taldearenak() {
       <div class="egunak">${['al', 'ar', 'az', 'og', 'or', 'lr', 'ig'].map(x => `<small>${x}</small>`).join('')}${'<span></span>'.repeat(hutsuneak)}
       ${Array.from({ length: egunak }, (_, i) => { const d = new Date(u, h, i + 1), es = irekiak.filter(e => muga(e).toDateString() === d.toDateString());
         return `<span class="${d.toDateString() === gaur ? 'gaur' : ''}"><i>${i + 1}</i>${es.map(e => `<button data-id="${e.id}" class="lehen-${e.lehentasuna}${mugaMs(e) < Date.now() ? ' pasata' : ''}"
-          title="${esc(e.matxura_id)} · ${esc(e.matxurak?.izenburua ?? '')}">${esc(e.matxura_id.replace(/^KAT-/, ''))}</button>`).join('')}</span>`; }).join('')}</div>
+          title="${esc(e.matxura_id)} · ${esc(e.matxurak?.izenburua ?? '')}">${esc(e.matxura_id.replace(/^KAT-/, ''))}</button>`).join('')}</span>`; }).join('')}${'<span></span>'.repeat(42 - hutsuneak - egunak)}</div>
       <p class="laguntza">${ik('egutegia')} Egun bakoitzean, egun horretan epea bukatzen zaien matxurak. ${irekiak.length ? '' : 'Oraingoz ez dago epedun matxurarik.'}</p>`;
     el.querySelectorAll('[data-hil]').forEach(b => b.onclick = () => { hila = new Date(u, h + +b.dataset.hil, 1); egutegia(); });
     el.querySelectorAll('[data-id]').forEach(b => b.onclick = () => esleipena(b.dataset.id));

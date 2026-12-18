@@ -231,3 +231,28 @@ Dime **«avatares listos»**. Los mido, ejecuto `normalizatu.py` y quedan listos
 | La conversación ya es larga y empieza a cambiar el estilo | Abre una nueva, adjunta la última imagen buena y pega otra vez el prompt maestro y el mensaje |
 | Has guardado con otro nombre | Renómbralo en el Explorador (clic derecho → Cambiar nombre). Las mayúsculas, los espacios y los guiones bajos (`_`) cuentan: usa exactamente el nombre de esta guía |
 | No sabes si ha quedado bien | Guárdala igual: yo la mido y te digo qué repetir |
+
+---
+
+# HOJA G6 · Ambiente del taller (nueva, 18-12-2026)
+**Para qué:** la sala ya funciona; estos 4 objetos la hacen más «oficina técnica» y aprovechan el día/noche (la lámpara se enciende de noche, el reloj marca la hora real porque las agujas las pinto yo por código). No pido más: cada objeto nuevo necesita un sitio libre en el plano y más hojas = más riesgo de estilos distintos.
+
+**Paso a paso (una conversación nueva):**
+1. Abre una **conversación nueva** en ChatGPT.
+2. Adjunta **dos** imágenes: `iso-erreferentzia.png` y `g1-lanpostuak.png` (las dos están en `irudiak/lobby/`).
+3. Pega el **PROMPT MAESTRO DE OBJETOS** (arriba en este fichero) y, debajo, este bloque:
+```
+Same game, same style and scale as the attached sheet G1. Sheet G6, 4 objects, each with empty transparent space around it:
+1 Floor lamp, footprint 1x1, navy metal pole, warm white shade. Draw it OFF (shade pale, no glow).
+2 Office printer on a small grey cabinet, footprint 1x1, a sheet of paper sticking out of the top tray, front facing DOWN-RIGHT.
+3 Water cooler, footprint 1x1, white body, light blue water bottle on top, two small taps (one red, one blue).
+4 Round wall clock for the LEFT back wall, flat and slanted like that wall in 2:1 isometric, white face with navy rim and tick marks, NO hands.
+```
+4. Descarga la imagen y guárdala en `irudiak/lobby/` como **`g6-giroa.png`**.
+5. Dime **«G6 lista»**: la recorto con `moztu.py`, la coloco y te enseño una captura.
+
+**Si falla (G6):**
+- Si el reloj sale de frente: `The clock must be flat on the LEFT back wall, a slanted ellipse like the wall in 2:1 isometric.`
+- Si el reloj trae agujas: `No clock hands: the face only has tick marks.`
+- Si la lámpara brilla: `The lamp is OFF: no glow, no light rays.`
+- Cualquier otro fallo: usa la tabla «Si algo sale mal» de arriba.

@@ -197,12 +197,12 @@ pre { white-space: pre-wrap; }
 .mahai-taula tr.blokeatua td { color: var(--muted); background: repeating-linear-gradient(135deg, var(--white) 0 14px, var(--bg) 14px 28px); }
 .mahai-taula small { color: var(--muted); }
 .mahai-taula .hurrengoa { color: var(--navy); }
-.egutegia { position: sticky; top: 90px; padding: 1rem; }
+.egutegia { padding: 1rem; align-self: start; } /* not sticky: it slid over the cards below */
 .egutegia header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; text-transform: capitalize; }
 .egutegia header button { min-height: 32px; padding: .1rem .6rem; }
-.egunak { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.egunak { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto repeat(6, 46px); gap: 3px; } /* 6 fixed weeks: same height every month */
 .egunak > small { text-align: center; color: var(--muted); font-size: .7rem; text-transform: uppercase; }
-.egunak > span { min-height: 42px; border: 1px solid var(--line); border-radius: var(--r-s); padding: 2px; display: flex; flex-direction: column; gap: 2px; font-size: .75rem; }
+.egunak > span { min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-s); padding: 2px; display: flex; flex-direction: column; gap: 2px; font-size: .75rem; }
 .egunak > span:empty { border: 0; }
 .egunak > span.gaur { border-color: var(--navy); background: var(--sky-2); font-weight: 700; }
 .egunak i { font-style: normal; color: var(--muted); }
@@ -559,3 +559,5 @@ html { overflow-x: clip; } /* the full-width workshop viewer must not cause a si
 .pin-falta { color: var(--red-txt); }
 .pin-form { display: grid; gap: .8rem; min-width: min(320px, 80vw); }
 .pin-form input[type=password] { font-size: 1.6rem; letter-spacing: .6em; text-align: center; font-variant-numeric: tabular-nums; }
+/* Chosen option in every select: brand red, white, bold */
+select option:checked { background: var(--red) linear-gradient(var(--red), var(--red)); color: #fff; font-weight: 700; }

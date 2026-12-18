@@ -8,7 +8,8 @@ const url = p => new URL(`../irudiak/${p}`, import.meta.url).href;
 const kargatu = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
 
 // Floor objects: footprint [i, i+fi) x [j, j+fj); seats are tiles an avatar can sit on, with the pose it uses there.
-// Poses (sheet row 5): 0 type, 1 snack, 2 console, 3 aura. Flip = mirrored sprite (objects against the right wall).
+// Poses (sheet row 5): 0 type, 1 snack, 2 console, 3 aura; 0 and 2 are sitting, 1 and 3 standing. Flip = mirrored sprite.
+// sit: [dx, dy] px from the tile centre where the avatar's feet go on that seat (standing spots stand in front of the object).
 const ALTZARIAK = [
   { s: 'racka-a', anim: ['racka-a', 'racka-b'], i: 2, j: 0, flip: 1 },
   { s: 'sare-mahaia', i: 5, j: 1, fj: 2 }, { s: 'aulkia', i: 4, j: 2, seat: 0, toki: 'sare' },
@@ -16,10 +17,10 @@ const ALTZARIAK = [
   { s: 'tailer-mahaia', i: 14, j: 1, fj: 2 }, { s: 'aulkia', i: 13, j: 2, seat: 0, toki: 'tailer' },
   { s: 'apalategia', i: 16, j: 0, flip: 1 }, { s: 'tiradera', i: 17, j: 0, flip: 1 }, { s: 'landarea', i: 19, j: 0 },
   { s: 'landarea', i: 0, j: 0 }, { s: 'hozkailua', i: 0, j: 5 }, { s: 'sukaldea', i: 0, j: 6, fj: 2 },
-  { s: 'aulki-altua', i: 1, j: 6, seat: 1 }, { s: 'aulki-altua', i: 1, j: 7, seat: 1 },
-  { s: 'puf', i: 1, j: 9, seat: 1 }, { s: 'puf', i: 2, j: 9, seat: 1 }, { s: 'apalategia', i: 0, j: 11 },
+  { s: 'aulki-altua', i: 1, j: 6, seat: 1, sit: [22, 11] }, { s: 'aulki-altua', i: 1, j: 7, seat: 1, sit: [22, 11] },
+  { s: 'puf', i: 1, j: 9, seat: 2, sit: [0, -2] }, { s: 'puf', i: 3, j: 9, seat: 2, sit: [0, -2] }, { s: 'apalategia', i: 0, j: 11 },
   { s: 'alfonbra', i: 8, j: 6, fi: 2, fj: 2, lau: 1 },
-  { s: 'sofa', i: 15, j: 6, fj: 2, seat: 2, toki: 'sofa' }, { s: 'tb-a', anim: ['tb-a', 'tb-b'], i: 17, j: 6, fj: 2 },
+  { s: 'sofa', i: 15, j: 6, fj: 2, seat: 2, toki: 'sofa', sit: [2, 0] }, { s: 'tb-a', anim: ['tb-a', 'tb-b'], i: 17, j: 6, fj: 2 },
   ...[0, 1, 2, 3, 4].flatMap(k => [{ s: 'mahaia', piztuta: 1, i: 3 + 3 * k, j: 11, fj: 2, mahaia: k },
     { s: 'aulkia', i: 2 + 3 * k, j: 12, seat: 0, toki: 'mahaia', mahaia: k }]),
 ].map(o => ({ fi: 1, fj: 1, ...o }));
@@ -90,7 +91,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   const ikonoa = n => { if (!(n in ikonoak)) { ikonoak[n] = null; kargatu(url(`ikonoak/${n}.png`)).then(im => { ikonoak[n] = im; }); } return ikonoak[n]; };
 
   let pertsonak = [], esaldiak = {}, enpresa = '', hautatua = null, gainean = null, bisita = Date.now() + 40e3 + Math.random() * 50e3,
-    nestro = Date.now() + 120e3 + Math.random() * 120e3, kea = [], intsigniak = [], prestigioa = 0;
+    nestro = Date.now() + 120e3 + Math.random() * 120e3, kea = [], intsigniak = [], prestigioa = 0, klik = null;
   // Events (deliveries, grades, Nestro) already seen on this PC are not replayed; the first visit replays nothing.
   let ikusita = +localStorage.getItem('tailer-ikusita') || Date.now();
   const okupatuta = () => new Set(pertsonak.map(p => p.eserlekua).filter(Boolean));
@@ -237,8 +238,8 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     const [x, y] = P(11.6, 0); ctx.save(); ctx.translate(x, y - 108); ctx.transform(1, .5, 0, 1, 0, 0);
     ctx.fillStyle = '#8B5A2B'; ctx.fillRect(0, 0, 86, 60); ctx.fillStyle = '#F4EBD9'; ctx.fillRect(4, 4, 78, 52);
     ctx.fillStyle = '#003082'; ctx.font = '700 8px "Space Grotesk", system-ui'; ctx.textAlign = 'center'; ctx.fillText('LORPENAK', 43, 13);
-    intsigniak.slice(0, 6).forEach((b, n) => { const im = ikonoa(b.ikonoa); if (!im) return;
-      ctx.globalAlpha = b.lortua ? 1 : .18; ctx.drawImage(im, 8 + (n % 3) * 25, 16 + Math.floor(n / 3) * 19, 18, 18); });
+    intsigniak.slice(0, 8).forEach((b, n) => { const im = ikonoa(b.ikonoa); if (!im) return; // 4 per row
+      ctx.globalAlpha = b.lortua ? 1 : .18; ctx.drawImage(im, 6 + (n % 4) * 19, 17 + Math.floor(n / 4) * 19, 16, 16); });
     ctx.restore();
   }
   const lorpenBox = () => { const [x, y] = P(11.6, 0); return [x, y - 108, 86, 60 + 43]; }; // parallelogram's bounding box
@@ -284,7 +285,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     ctx.fillStyle = '#003082'; ctx.beginPath(); ctx.roundRect(Math.round(x - w / 2), y - 13, w, 17, 8); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillText(testua, x, y);
   }
-  const oinak = p => { const [x, y] = P(p.i + .5, p.j + .5); return [x, y + (p.eserita ? -10 : 0)]; };
+  const oinak = p => { const [x, y] = P(p.i + .5, p.j + .5), [dx, dy] = p.heldu && !p.bidea.length && p.eserlekua?.o.sit || [0, p.eserita ? -10 : 0]; return [x + dx, y + dy]; };
   function pertsonaMarraztu(p, t) {
     if (p.kanpoan) return;
     const [x, y] = oinak(p), mugitzen = p.bidea.length > 0;
@@ -326,7 +327,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
           const [ti, tj] = p.bidea[0], di = ti - p.i, dj = tj - p.j, d = Math.hypot(di, dj);
           if (d) p.norabidea = Math.abs(di) > Math.abs(dj) ? (di > 0 ? 'SE' : 'NW') : (dj > 0 ? 'SW' : 'NE');
           p.heldu = 0; p.eserita = 0;
-          if (d <= v) { p.i = ti; p.j = tj; p.bidea.shift(); v -= d; if (!p.bidea.length) { p.heldu = 1; if (p.eserlekua) { p.norabidea = 'SE'; p.eserita = p.pose !== 3; } } }
+          if (d <= v) { p.i = ti; p.j = tj; p.bidea.shift(); v -= d; if (!p.bidea.length) { p.heldu = 1; if (p.eserlekua) { p.norabidea = 'SE'; p.eserita = p.pose === 0 || p.pose === 2; } } }
           else { p.i += di / d * v; p.j += dj / d * v; v = 0; }
         }
       } else if (p.nestro) nestroPentsatu(p, orain);
@@ -339,6 +340,12 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     ctx.setTransform(K, 0, 0, K, 0, 0); ctx.fillStyle = '#CFEAF4'; ctx.fillRect(0, 0, CW, CH);
     ctx.setTransform(K * kam.z, 0, 0, K * kam.z, -kam.vx * K * kam.z, -kam.vy * K * kam.z); ctx.imageSmoothingEnabled = false;
     lurra(t);
+    const erronboa = (i, j, kolorea, betea) => { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath();
+      if (betea) { ctx.fillStyle = betea; ctx.fill(); } ctx.strokeStyle = kolorea; ctx.lineWidth = 1.5; ctx.stroke(); };
+    if (hautatua) { const hartuta = okupatuta(); // where your avatar can sit: free seat tiles outlined in sky blue
+      for (const e of ESERLEKUAK) if (!hartuta.has(e) || hautatua.eserlekua === e) erronboa(e.i, e.j, 'rgba(0,48,130,.55)', 'rgba(152,216,232,.35)'); }
+    if (klik && klik.arte > orain) erronboa(klik.i, klik.j, '#E8183A', `rgba(232,24,58,${.35 * (klik.arte - orain) / 900})`);
     for (const o of HORMAKOAK) { const b = hormakoaBox(o); if (b) irudia(o.s, b[0], b[1], o.horma === 'R'); }
     if (ALFONBRA) { altzariaMarraztu(ALFONBRA, t); const [x, y] = P(ALFONBRA.i + 1, ALFONBRA.j + 1);
       ctx.fillStyle = `rgba(152,216,232,${.12 + .1 * Math.sin(t / 500)})`; ctx.beginPath(); ctx.ellipse(x, y, 56, 26, 0, 0, 7); ctx.fill(); }
@@ -383,6 +390,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     const [x, y] = puntua(ev), orain = Date.now(), p = pertsonaHemen(x, y);
     if (p) { soinua('klik'); p.bunbuiloa = { testua: p.lana?.testua ?? 'Atsedenaldia', arte: orain + 4e3 };
       hautatua = String(p.id) === String(nirea()) ? p : null; if (!hautatua && !p.irakaslea && nirea() == null) onNorZara(); return; }
+    { const [ki, kj] = lauza(x, y); if (ki >= 0 && kj >= 0 && ki < W && kj < H) klik = { i: ki, j: kj, arte: orain + 900 }; } // red tile where the click landed
     if (taulaHemen(x, y)) { soinua('klik'); return onTaula(); }
     { const b = lorpenBox(); if (x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]) { soinua('klik'); return onLorpenak(); } }
     if (!hautatua) { const t = tresnaHemen(x, y); if (t !== undefined) { soinua('klik'); onTresna(t); } return; }
