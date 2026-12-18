@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="eu">
 <head><meta charset="utf-8"><title>Tailerra · proba</title>
-<style>body { margin: 0; padding: 1rem; background: #F7FBFD; font-family: system-ui; } .tailerra-canvas { width: 100%; max-width: 1088px; display: block; border: 1px solid #003082; border-radius: 8px; }</style>
+<link rel="stylesheet" href="../style.css"><style>body { padding: 1rem; } #tailerra { max-width: 1090px; }</style>
 </head>
 <body>
 <!-- Local test bench for tresnak/tailerra.js with made-up members: python -m http.server from the repo root, open /proba/tailerra.html -->
-<div id="t"></div>
+<div id="tailerra"></div>
 <script type="module">
 import { tailerra } from '../tresnak/tailerra.js';
 const kideak = [
@@ -16,9 +16,9 @@ const kideak = [
   { id: 5, izena: 'Iker', avatarra: 'sharko', lana: null },
   { id: 6, izena: 'Leire', avatarra: 'claudieta', lana: { toki: 'mahaia', testua: 'KAT-010 · BitLocker' } },
 ];
-window.T = await tailerra(document.getElementById('t'), {
+window.T = await tailerra(document.getElementById('tailerra'), {
   datuak: async () => ({ kideak, enpresa: 'Bit Konponketak', esaldiak: { igor: ['Zer moduz doa matxura?', 'Gogoratu epea!'], jonathan: ['Zer moduz doa matxura?', 'Gogoratu epea!'] } }),
-  onTaula: () => alert('taula'), soinua: n => console.log('soinua', n),
+  onTaula: () => alert('taula'), onTresna: i => console.log('tresna', i), soinua: n => console.log('soinua', n),
 });
 </script>
 </body>

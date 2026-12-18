@@ -462,7 +462,7 @@ body:has(main > .kargatzen) .kargatzen { color: var(--white); }
 @media (prefers-reduced-motion: reduce) { .distira > summary::after { display: none; } }
 
 /* Pixel-art icons (irudiak/ikonoak): same size as the text around them. */
-.ik { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; image-rendering: pixelated; object-fit: contain; }
+.ik { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; object-fit: contain; } /* icons are always shown smaller than drawn: smooth downscale keeps their thin lines */
 nav button .ik { margin-right: .35rem; }
 nav .soinu-btn { padding: .4rem .5rem; }
 nav .soinu-btn .ik { margin: 0; width: 1.2em; height: 1.2em; }
@@ -521,7 +521,15 @@ h1 .anim { width: 1.1em; height: 1.1em; vertical-align: -.1em; }
 /* Pixel icons on navy-filled controls: a 1-px white "sticker" outline keeps their navy parts from vanishing into the background. */
 :is(button.nagusia, button[aria-pressed="true"], nav button[aria-current="page"], .nota) :is(img.ik, .anim) {
   filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
-#tailerra canvas { display: block; width: 100%; height: auto; border: 1px solid var(--navy); border-radius: var(--r); background: var(--sky-2); touch-action: manipulation; }
+#tailerra { display: flex; flex-direction: column; gap: .5rem; }
+#tailerra:fullscreen { background: var(--sky-2); padding: 1rem; justify-content: center; }
+#tailerra:fullscreen .tailer-markoa { max-height: none; flex: 1; }
+.tailer-markoa { overflow: auto; max-height: 78vh; border: 1px solid var(--navy); border-radius: var(--r); background: var(--sky-2); }
+#tailerra canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.tailer-tresnak { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.tailer-tresnak button { padding: .3rem .75rem; }
+.tailer-tresnak output { min-width: 4.5ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--navy); }
+.tailer-tresnak [data-osoa] { margin-left: auto; }
 
 /* Tailerra: roster under the scene (who is doing what); a click selects that avatar in the room. */
 .tailer-kideak { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: .75rem 0 0; }

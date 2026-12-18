@@ -58,10 +58,27 @@ console.assert(bidea([9, 0], [9, 3]).length === 3 && bidea([3, 10], [2, 12]).at(
 const ausaz = a => a[Math.floor(Math.random() * a.length)];
 const NORA = { SE: 0, NE: 1, SW: 2, NW: 3 };
 
-export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => {}, irakasleak = ['igor', 'jonathan'] }) {
-  el.innerHTML = `<canvas class="tailerra-canvas" width="${CW * K}" height="${CH * K}" role="img"
-    aria-label="Taldearen tailerra: taldekideen avatarrak euren lanean"></canvas>`;
-  const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
+export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => {}, onTresna = () => {}, irakasleak = ['igor', 'jonathan'] }) {
+  el.innerHTML = `<div class="tailer-tresnak" role="toolbar" aria-label="Tailerraren zooma">
+      <button data-zoom="-1" title="Txikiagotu" aria-label="Txikiagotu">−</button><output>100 %</output><button data-zoom="1" title="Handiagotu" aria-label="Handiagotu">+</button>
+      <button data-zoom="0" title="Doitu">Doitu</button><button data-osoa title="Pantaila osoa">⛶ Pantaila osoa</button></div>
+    <div class="tailer-markoa"><canvas class="tailerra-canvas" width="${CW * K}" height="${CH * K}" role="img"
+    aria-label="Taldearen tailerra: taldekideen avatarrak euren lanean"></canvas></div>`;
+  const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), markoa = el.querySelector('.tailer-markoa');
+  // Zoom = the canvas grows inside a scrolling frame; clicks still map through getBoundingClientRect.
+  let zooma = 1, arrastatu = null; const bizia = new AbortController(); // window listeners, dropped when the scene stops
+  const zoomJarri = z => {
+    const fx = (markoa.scrollLeft + markoa.clientWidth / 2) / markoa.scrollWidth, fy = (markoa.scrollTop + markoa.clientHeight / 2) / markoa.scrollHeight;
+    zooma = Math.min(3, Math.max(1, Math.round(z * 4) / 4)); cv.style.width = zooma * 100 + '%';
+    el.querySelector('output').textContent = Math.round(zooma * 100) + ' %';
+    markoa.scrollLeft = fx * markoa.scrollWidth - markoa.clientWidth / 2; markoa.scrollTop = fy * markoa.scrollHeight - markoa.clientHeight / 2;
+  };
+  el.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => zoomJarri(+b.dataset.zoom ? zooma + +b.dataset.zoom * .25 : 1));
+  el.querySelector('[data-osoa]').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.();
+  markoa.addEventListener('wheel', ev => { if (ev.ctrlKey) { ev.preventDefault(); zoomJarri(zooma - Math.sign(ev.deltaY) * .25); } }, { passive: false });
+  // drag to pan when zoomed in; a short drag is still a click
+  markoa.onpointerdown = ev => { if (zooma > 1) arrastatu = { x: ev.clientX, y: ev.clientY, l: markoa.scrollLeft, t: markoa.scrollTop, mugitu: 0 }; };
+  addEventListener('pointerup', () => setTimeout(() => { arrastatu = null; }), { signal: bizia.signal });
   const img = Object.fromEntries(await Promise.all(IZENAK.map(async n => [n, await kargatu(url(`lobby/jokoa/${n}.png`))])));
   const orriak = {}, orria = async k => (orriak[k] ??= kargatu(url(`avatarrak/jokoa/${k}.png`)));
 
@@ -254,7 +271,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   // ---- loop ----
   let lehen = performance.now(), bizirik = true;
   const tenporizadorea = setInterval(() => { if (!cv.isConnected) return gelditu(); freskatu(); }, 60e3);
-  const gelditu = () => { bizirik = false; clearInterval(tenporizadorea); };
+  const gelditu = () => { bizirik = false; clearInterval(tenporizadorea); bizia.abort(); };
   function pausoa(dt, orain) {
     if (orain > bisita) { bisita = orain + 240e3 + Math.random() * 240e3; irakasleaSartu(); }
     if (orain > nestro) { nestro = orain + 480e3 + Math.random() * 420e3; nestroSartu(); }
@@ -303,15 +320,22 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   const pertsonaHemen = (x, y) => [...pertsonak].filter(p => !p.irakaslea).reverse().find(p => { const [fx, fy] = oinak(p); return Math.abs(x - fx) < 18 && y < fy + 4 && y > fy - 96; });
   const taulaHemen = (x, y) => HORMAKOAK.filter(o => o.taula).some(o => { const b = hormakoaBox(o); return b && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]; });
   const lauza = (x, y) => { const a = (x - OX) / 64, b = (y - OY) / 32; return [Math.floor(b + a), Math.floor(b - a)]; };
+  // With no avatar selected, the network table (and rack) opens the network simulator, the workshop table PC muntaia.
+  const TRESNA = { 'sare-mahaia': 0, 'racka-a': 0, 'tailer-mahaia': 1 };
+  const tresnaHemen = (x, y) => { const o = objektuaHemen(...lauza(x, y)); return o ? TRESNA[o.s] : undefined; };
   cv.onpointermove = ev => {
+    if (arrastatu && ev.buttons) { const dx = ev.clientX - arrastatu.x, dy = ev.clientY - arrastatu.y;
+      if (Math.hypot(dx, dy) > 6) arrastatu.mugitu = 1;
+      if (arrastatu.mugitu) { markoa.scrollLeft = arrastatu.l - dx; markoa.scrollTop = arrastatu.t - dy; cv.style.cursor = 'grabbing'; return; } }
     const [x, y] = puntua(ev); gainean = pertsonaHemen(x, y);
-    cv.style.cursor = gainean || taulaHemen(x, y) || hautatua ? 'pointer' : 'default';
+    cv.style.cursor = gainean || taulaHemen(x, y) || hautatua || tresnaHemen(x, y) !== undefined ? 'pointer' : 'default';
   };
   cv.onclick = ev => {
+    if (arrastatu?.mugitu) return;
     const [x, y] = puntua(ev), orain = Date.now(), p = pertsonaHemen(x, y);
     if (p) { hautatua = p; soinua('klik'); p.bunbuiloa = { testua: p.lana?.testua ?? 'Atsedenaldia', arte: orain + 4e3 }; return; }
     if (taulaHemen(x, y)) { soinua('klik'); return onTaula(); }
-    if (!hautatua) return;
+    if (!hautatua) { const t = tresnaHemen(x, y); if (t !== undefined) { soinua('klik'); onTresna(t); } return; }
     const [i, j] = lauza(x, y); if (i < 0 || j < 0 || i >= W || j >= H) { hautatua = null; return; }
     const o = objektuaHemen(i, j), hartuta = okupatuta(); hartuta.delete(hautatua.eserlekua);
     const eserleku = (iragazi) => ESERLEKUAK.filter(e => iragazi(e) && !hartuta.has(e)).sort((a, b) => Math.hypot(a.i - i, a.j - j) - Math.hypot(b.i - i, b.j - j))[0];

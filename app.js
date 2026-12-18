@@ -96,7 +96,7 @@ emojiak(document.body);
 // Animated icons: 6-frame strips (irudiak/ikonoak/anim-*.png). kl: 'beti' loops, 'hiru' plays 3 times, 'gainean' plays on button hover.
 const an = (n, kl = 'beti') => `<span class="anim ${kl}" style="background-image:url(irudiak/ikonoak/anim-${n}.png)" aria-hidden="true"></span>`;
 const IKONOA = { hardware: ik('k-hardware'), 'so-instalazioa': ik('k-so'), 'active-directory': ik('k-ad'), 'bitlocker-zifratzea': ik('k-bitlocker'), malware: ik('k-malware'), sareak: ik('k-sareak'), 'diagrama-logikoa': ik('k-diagrama') };
-const FITXA_IK = { 'Gure matxurak': 'mahaia', Tailerra: 'gela', '📨 Matxura bidali': 'bidali', '🧰 Tresnak': 'tresnak', Entregak: 'entregak', Matxurak: 'matxurak' };
+const FITXA_IK = { 'Gure matxurak': 'mahaia', Tailerra: 'kideak', '📨 Matxura bidali': 'bidali', '🧰 Tresnak': 'tresnak', Entregak: 'entregak', Matxurak: 'matxurak' };
 const ATARIA = { taldea: 'Taldearen ataria', irakaslea: 'Irakaslearen ataria', bezeroa: 'Bezeroaren ataria' };
 // Page header shared by every view: portal, title, one line of help, optional actions.
 const goiburua = (izenburua, azalpena = '', ekintzak = '') => `<header class="orri-goiburua"><div>
@@ -139,10 +139,11 @@ const iraupena = h => h ? (h % 24 ? `${h} h` : `${h / 24} egun`) : 'Epe gabe';
 const iraupenAukerak = h => `<option value="">Epe gabe</option>${[1, 2, 3, 4, 5].map(d => `<option value="${d * 24}" ${h === d * 24 ? 'selected' : ''}>${d} egun</option>`).join('')}
   ${h && (h % 24 || h > 120) ? `<option value="${h}" selected>${h} h</option>` : ''}`;
 
+let mezuaN = 0; // the emoji replacer rewrites the toast's text, so the timer matches by number, not by text
 function mezua(testua, ona = false) {
-  const m = $('#mezua');
+  const m = $('#mezua'), n = ++mezuaN;
   m.textContent = testua; m.className = ona ? 'ona' : ''; m.hidden = !testua;
-  if (testua) setTimeout(() => { if (m.textContent === testua) m.hidden = true; }, ona ? 4000 : 8000);
+  if (testua) setTimeout(() => { if (n === mezuaN) m.hidden = true; }, ona ? 4000 : 8000);
 }
 // View Transitions: every view swap morphs. Named cards/rows (view-transition-name) slide to their new place,
 // new ones grow in, removed ones shrink out (CSS ::view-transition-*). Awaited, so handlers attach to the new DOM.
@@ -313,7 +314,7 @@ function kidearenLana(k, zer) {
 }
 async function tailerraFitxa() {
   const n = ++bista; fitxaAktiboa('Tailerra');
-  await pantaila(goiburua('Tailerra', 'Zuen avatarrak, bakoitza bere matxuraren lekuan. Sakatu avatar bat eta gero lurra edo altzari bat: hara joango da, eta 45 s barru bere lanera itzuliko da. Sakatu iragarki-taula epeak ikusteko. Kontuz Nestrorekin: noizean behin agertzen da eta lanetik botatzen zaituzte pixka batean (eszenan bakarrik, notak ez dira aldatzen).')
+  await pantaila(goiburua('Tailerra', 'Zuen avatarrak, bakoitza bere matxuraren lekuan. Sakatu avatar bat eta gero lurra edo altzari bat: hara joango da, eta 45 s barru bere lanera itzuliko da. Sakatu iragarki-taula epeak ikusteko, eta sare-mahaia edo tailer-mahaia tresna irekitzeko. Kontuz Nestrorekin: noizean behin agertzen da eta lanetik botatzen zaituzte pixka batean (eszenan bakarrik, notak ez dira aldatzen).')
     + '<div id="tailerra"></div><ul class="tailer-kideak" id="tailer-kideak"></ul><p class="laguntza" id="avatarrik-gabe"></p>');
   if (n !== bista) return;
   let zer = [], kideak = [];
@@ -336,7 +337,7 @@ async function tailerraFitxa() {
   };
   const { tailerra } = await import(`./tresnak/tailerra.js${V}`);
   if (n !== bista) return;
-  const t = await tailerra($('#tailerra'), { datuak, soinua, onTaula: () => taulaLeihoa(zer, kideak) });
+  const t = await tailerra($('#tailerra'), { datuak, soinua, onTaula: () => taulaLeihoa(zer, kideak), onTresna: i => tresnak(i) });
   $('#tailer-kideak').onclick = e => { const b = e.target.closest('[data-kide]'); if (b) t.hautatu(b.dataset.kide); };
 }
 // The notice board: every unfinished matxura, nearest deadline first, with who has it.
