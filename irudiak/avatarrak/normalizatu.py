@@ -7,9 +7,21 @@ CW, CH, BASE = 64, 112, 108          # cell size and feet baseline (y)
 TARGET = {'jon': 86, 'toochy': 88, 'aloren': 90, 'claudieta': 92, 'basadez': 100, 'arugun': 100, 'sharko': 104}  # standing px; default 96
 GRID = {'norabideak': (2, 1), 'oinez': (4, 2), 'ekintzak': (4, 1)}
 
+def cuts(occ, n):
+    # ChatGPT grids are not exactly even: cut at the emptiest line within ±20 % of each ideal boundary
+    L = len(occ); out = [0]
+    for k in range(1, n):
+        lo, hi = int((k - .2) * L / n), int((k + .2) * L / n)
+        out.append(lo + int(np.argmin(occ[lo:hi])))
+    return out + [L]
+
 def cells(im, c, r):
-    W, H = im.width / c, im.height / r
-    return [im.crop((int(i * W), int(j * H), int((i + 1) * W), int((j + 1) * H))) for j in range(r) for i in range(c)]
+    a = np.array(im)[..., 3] >= 128
+    ys = cuts(a.sum(1), r); res = []
+    for j in range(r):
+        band = a[ys[j]:ys[j + 1]]; xs = cuts(band.sum(0), c)
+        res += [im.crop((xs[i], ys[j], xs[i + 1], ys[j + 1])) for i in range(c)]
+    return res
 
 def body_box(im):
     # bbox of the figure, ignoring small detached sparkles: keep rows/cols with a run of >= 3% of the cell width
