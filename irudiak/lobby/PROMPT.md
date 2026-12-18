@@ -136,13 +136,14 @@ Sigue los pasos en orden. Cada bloque **«Si falla»** dice qué hacer si algo s
 4. **En el mismo mensaje**, debajo, deja una línea en blanco y pega el bloque de la **Hoja G1**.
 5. Envía y espera a que termine (1–2 minutos).
 6. Pasa el ratón por la imagen → botón de descarga ⬇ → guárdala en `irudiak/lobby/` con el nombre **`g1-lanpostuak.png`**.
-7. **Para aquí y dime «G1 listo».** Mido el ángulo y la escala antes de seguir: si G1 está bien, las demás saldrán bien porque se copian de ella; si está mal, corregirlo ahora ahorra rehacer 4 hojas.
+7. **Para aquí y dime «G1 listo».** *(Hecho el 18-12: G1 validada. Tablero a 22–25° frente a los 26,6° de la cuadrícula; se corrige al montar con un estiramiento vertical de ~×1,12.)* Mido el ángulo y la escala antes de seguir: si G1 está bien, las demás saldrán bien porque se copian de ella; si está mal, corregirlo ahora ahorra rehacer 4 hojas.
 
 **Si falla (A1):**
 | Qué ves | Qué escribir en la misma conversación |
 |---|---|
 | Fondo blanco o a cuadros | `The background must be truly transparent (alpha 0), not white and not a checkerboard.` |
 | La pantalla del ordenador se ve de frente | `The monitor must be seen FROM BEHIND: we only see its back, the screen faces away from the viewer.` |
+| El monitor sale girado, con un ángulo distinto al de la mesa (le pasó a G1 la primera vez) | `The monitor must be aligned with the desk: its back is parallel to the long edge of the desk, in the same 2:1 isometric angle, not rotated.` |
 | El ángulo no encaja con las baldosas | `The isometric angle is wrong. Match the 2:1 floor grid of the reference exactly: floor edges go 2 pixels across for 1 pixel down.` |
 | Los objetos se tocan o se cortan | `Leave empty transparent space around each object; they must not touch each other or the cell borders.` |
 | Salen 3 o 5 objetos, o etiquetas con texto | `Exactly 4 objects in a 2×2 grid, no text, no labels.` |

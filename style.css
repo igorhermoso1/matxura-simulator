@@ -221,7 +221,7 @@ pre { white-space: pre-wrap; }
 .kidea .kide-matxurak { color: var(--navy); }
 .kidea button { align-self: flex-start; min-height: 32px; padding: .25rem .7rem; font-size: .85rem; }
 .kidea .argazkia { align-self: center; display: grid; justify-items: center; cursor: pointer; margin: 0; }
-.kidea .argazkia img, .kidea .argazkia > span { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--navy); background: var(--sky-2); display: grid; place-items: center; font-size: 2.6rem; }
+.kidea .argazkia > img, .kidea .argazkia > span { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 1px solid var(--navy); background: var(--sky-2); display: grid; place-items: center; font-size: 2.6rem; }
 .kidea .argazkia small { font-size: .75rem; }
 .kidea .avatarra { align-self: center; width: 64px; height: 112px; background: no-repeat 0 0; image-rendering: pixelated; }
 .kidea strong { text-align: center; font-weight: 500; } .kidea em { text-align: center; color: var(--navy); font-style: normal; font-weight: 500; font-size: .9rem; }

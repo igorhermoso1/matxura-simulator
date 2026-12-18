@@ -29,7 +29,8 @@ const ik = n => `<img class="ik" src="irudiak/ikonoak/${n}.png" alt="">`;
 // ---------- Sound: the user's own files. Muted by default: 25 PCs beeping in one classroom is unbearable. ----------
 const SOINUAK = { klik: 'sounds/click_1.mp3', ping: 'sounds/ping_1.mp3', ondo: 'sounds/ping_3.mp3', irakaslea: 'sounds/ping_2.mp3',
   mugitu: 'sounds/mover-eliminar.mp3', nestro: 'sounds/sonido_suspender_entrega.mp3' };
-const MUSIKA = ['music/Arcade Balkan Dance.mp3', 'music/Arcade Balkan.mp3', 'music/Brass and Chip Clash.mp3'];
+const MUSIKA = ['Arcade Balkan Dance', 'Arcade Balkan', 'Brass and Chip Clash', 'Brass Battle', 'DNS ez da amaiera', 'Igorren zortea',
+  'The Final Boss of Belgrade', 'nugget wallahi - Release'].map(p => `music/${p}.mp3`); // GitHub Pages can't list a folder: add new songs here
 let audioCtx; const bufferrak = {};
 async function soinua(n) {
   if (localStorage.soinua !== 'bai') return;
