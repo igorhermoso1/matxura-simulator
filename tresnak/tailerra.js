@@ -65,7 +65,8 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   const img = Object.fromEntries(await Promise.all(IZENAK.map(async n => [n, await kargatu(url(`lobby/jokoa/${n}.png`))])));
   const orriak = {}, orria = async k => (orriak[k] ??= kargatu(url(`avatarrak/jokoa/${k}.png`)));
 
-  let pertsonak = [], esaldiak = {}, hautatua = null, gainean = null, bisita = Date.now() + 40e3 + Math.random() * 50e3;
+  let pertsonak = [], esaldiak = {}, enpresa = '', hautatua = null, gainean = null, bisita = Date.now() + 40e3 + Math.random() * 50e3,
+    nestro = Date.now() + 120e3 + Math.random() * 120e3, kea = [];
   const okupatuta = () => new Set(pertsonak.map(p => p.eserlekua).filter(Boolean));
 
   // Where a member should be right now, from their task (computed by app.js) or a random free-time activity.
@@ -90,7 +91,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   async function freskatu() {
     const d = await datuak().catch(() => null);
     if (!d) return;
-    esaldiak = d.esaldiak ?? {};
+    esaldiak = d.esaldiak ?? {}; enpresa = d.enpresa ?? '';
     const berriak = [];
     let m = 0;
     for (const k of d.kideak.filter(k => k.avatarra)) {
@@ -118,6 +119,27 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
       bidea: [], noiz: 0, norabidea: 'SW', geldiuneak: [...geldiuneak, ATEA], lista });
     soinua('irakaslea');
   }
+  // Nestro: a chaotic mishap. He teleports (no walking) next to two or three members and knocks each one off their task
+  // for 20 s with a random setback. Only the lobby scene changes: no data, marks or deadlines are touched.
+  async function nestroSartu() {
+    const orri = await orria('nestro'), biktimak = pertsonak.filter(p => !p.irakaslea).sort(() => Math.random() - .5).slice(0, 2 + (Math.random() * 2 | 0));
+    if (!orri || !biktimak.length) return;
+    pertsonak.push({ id: 'nestro', izena: 'Nestro', irakaslea: 1, nestro: 1, orria: orri, i: ATEA[0], j: ATEA[1] + 2, bidea: [], noiz: 0, norabidea: 'SW', biktimak, kanpoan: 1 });
+  }
+  const ZORIGAITZAK = ['Bamf! Kablea lapurtu dizut!', 'Pantaila urdina! Hehehe…', 'Kafea teklatuaren gainera!', 'Wifia desagertu da… bamf!',
+    'Zure RAMa nirea da orain!', 'Pasahitza aldatu dizut!', 'Inprimagailuak papera jan du!', 'Eguneratzea: % 0… % 1…'];
+  function nestroPentsatu(p, orain) {
+    if (p.itxaron > orain) return;
+    const b = p.biktimak.shift();
+    kea.push({ i: p.i, j: p.j, arte: orain + 700 });
+    if (!b) { pertsonak = pertsonak.filter(x => x !== p); soinua('nestro'); return; } // bamf out
+    const ondoan = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, c]) => [Math.round(b.i) + a, Math.round(b.j) + c])
+      .find(([a, c]) => a >= 0 && c >= 0 && a < W && c < H && !blokeatuta.has(`${a},${c}`)) ?? ausaz(libreak);
+    [p.i, p.j] = ondoan; p.kanpoan = 0; kea.push({ i: p.i, j: p.j, arte: orain + 700 }); soinua('nestro');
+    p.bunbuiloa = { testua: ausaz(ZORIGAITZAK), arte: orain + 3.5e3 }; p.itxaron = orain + 4e3;
+    b.bunbuiloa = { testua: 'Ezta posible!', arte: orain + 2.5e3 }; b.zorabioa = orain + 20e3;
+    joan(b, { t: ausaz(libreak) }); b.eskuz = b.noiz = orain + 20e3; // knocked off the task; back to it after 20 s
+  }
   function irakasleaPentsatu(p, orain) {
     if (p.itxaron > orain) return;
     const hurrengoa = p.geldiuneak.shift();
@@ -143,20 +165,46 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     const [x, y] = o.horma === 'L' ? P(0, o.at) : P(o.at, 0);
     return [x - im.width / 2, y + im.width / 4 - o.h0 - im.height, im.width, im.height];
   };
-  function lurra() {
-    const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#E3F4F9'); g.addColorStop(1, '#F7FBFD');
+  // Room shell drawn by code: warm wood floor, sky walls with a Harrobia red band, two windows with sunlight, the company sign.
+  const lauki = (a, b, c, d, kolorea) => { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); ctx.fillStyle = kolorea; ctx.fill(); };
+  const gora = ([x, y], h) => [x, y - h];
+  // A window on a wall: L walls run along j at i=0, R walls along i at j=0. a = centre, w = width in tiles.
+  function leihoa(horma, a, w, t) {
+    const Q = horma === 'L' ? k => P(0, k) : k => P(k, 0), p0 = Q(a - w / 2), p1 = Q(a + w / 2);
+    lauki(gora(p0, 108), gora(p1, 108), gora(p1, 44), gora(p0, 44), '#003082');
+    const g = ctx.createLinearGradient(0, p0[1] - 104, 0, p0[1] - 48); g.addColorStop(0, '#7FC4EA'); g.addColorStop(1, '#D6F0FA');
+    const m = 5, q0 = Q(a - w / 2 + .12), q1 = Q(a + w / 2 - .12);
+    lauki(gora(q0, 108 - m), gora(q1, 108 - m), gora(q1, 44 + m), gora(q0, 44 + m), g);
+    const qm = Q(a); ctx.strokeStyle = '#003082'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(...gora(qm, 104)); ctx.lineTo(...gora(qm, 48)); ctx.moveTo(...gora(q0, 76)); ctx.lineTo(...gora(q1, 76)); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let n = 0; n < 2; n++) { const [x, y] = gora(Q(a - w / 4 + n * w / 2), 96); ctx.fillRect(x - 6, y + (horma === 'L' ? 3 : -3), 3, 14); }
+    // sunbeam on the floor, breathing slowly
+    const al = .16 + .04 * Math.sin(t / 1500), f = horma === 'L' ? k => P(3.5, k) : k => P(k, 3.5);
+    ctx.globalAlpha = al; lauki(Q(a - w / 2), Q(a + w / 2), f(a + w / 2 + 1), f(a - w / 2 + 1), '#FFF6C8'); ctx.globalAlpha = 1;
+  }
+  function errotulua() { // company sign on the right wall, skewed to the wall's slope
+    if (!enpresa) return;
+    ctx.save(); const [x, y] = P(5.2, 0); ctx.translate(x, y - 116); ctx.transform(1, .5, 0, 1, 0, 0);
+    ctx.font = '700 15px "Space Grotesk", system-ui, sans-serif'; const w = Math.min(ctx.measureText(enpresa).width + 24, 260);
+    ctx.fillStyle = '#E8183A'; ctx.fillRect(0, 0, w, 24); ctx.fillStyle = '#B3102A'; ctx.fillRect(0, 21, w, 3);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(enpresa, 12, 17, w - 24); ctx.restore();
+  }
+  function lurra(t) {
+    const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#CFEAF4'); g.addColorStop(1, '#F7FBFD');
     ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
     const horma = (a, b, kolorea) => {
-      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(b[0], b[1] - WALL); ctx.lineTo(a[0], a[1] - WALL); ctx.closePath();
-      ctx.fillStyle = kolorea; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(a[0], a[1] - 8); ctx.lineTo(b[0], b[1] - 8); ctx.lineTo(...b); ctx.lineTo(...a); ctx.fillStyle = '#003082'; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(a[0], a[1] - WALL); ctx.lineTo(b[0], b[1] - WALL); ctx.lineWidth = 4; ctx.strokeStyle = '#003082'; ctx.stroke();
+      lauki(a, b, gora(b, WALL), gora(a, WALL), kolorea);
+      lauki(gora(a, 30), gora(b, 30), gora(b, 22), gora(a, 22), '#E8183A'); // Harrobia red band
+      lauki(gora(a, 8), gora(b, 8), b, a, '#003082');
+      ctx.beginPath(); ctx.moveTo(...gora(a, WALL)); ctx.lineTo(...gora(b, WALL)); ctx.lineWidth = 4; ctx.strokeStyle = '#003082'; ctx.stroke();
     };
-    horma(P(0, H), P(0, 0), '#D3E3F1'); horma(P(0, 0), P(W, 0), '#BBD3E8');
-    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) {
-      ctx.beginPath(); ctx.moveTo(...P(i, j)); ctx.lineTo(...P(i + 1, j)); ctx.lineTo(...P(i + 1, j + 1)); ctx.lineTo(...P(i, j + 1)); ctx.closePath();
-      ctx.fillStyle = (i + j) % 2 ? '#F2F5F9' : '#E6ECF3'; ctx.fill();
-    }
+    horma(P(0, H), P(0, 0), '#BFE6F1'); horma(P(0, 0), P(W, 0), '#A6DAEA');
+    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) // wood planks along i, two tones, staggered joints
+      lauki(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), j % 2 ? ((i + j) % 3 ? '#D9A86C' : '#D19F62') : ((i * 7 + j) % 4 ? '#E3B57B' : '#DBAC71'));
+    ctx.strokeStyle = 'rgba(122,72,30,.25)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let j = 1; j < H; j++) { ctx.moveTo(...P(0, j)); ctx.lineTo(...P(W, j)); }
+    ctx.stroke();
+    leihoa('L', 9, 2.4, t); leihoa('R', 15.5, 2.4, t); errotulua();
     ctx.beginPath(); ctx.moveTo(...P(0, H)); ctx.lineTo(...P(W, H)); ctx.lineTo(...P(W, 0)); ctx.lineWidth = 3; ctx.strokeStyle = '#003082'; ctx.stroke();
   }
   function bunbuiloa(x, y, testua) {
@@ -177,6 +225,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   }
   const oinak = p => { const [x, y] = P(p.i + .5, p.j + .5); return [x, y + (p.eserita ? -10 : 0)]; };
   function pertsonaMarraztu(p, t) {
+    if (p.kanpoan) return;
     const [x, y] = oinak(p), mugitzen = p.bidea.length > 0;
     let row, col;
     if (mugitzen) { row = 1 + NORA[p.norabidea]; col = Math.floor(t / 125) % 4; }
@@ -196,6 +245,8 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
       ctx.beginPath(); ctx.roundRect(Math.round(x + 10), burua - 8, 14, 18, 4); ctx.fill(); ctx.stroke();
       ctx.fillStyle = p.lana.larria === 'pasata' ? '#fff' : '#14213D'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('!', x + 17, burua + 6);
     }
+    if (p.kanpoan) return;
+    if (p.zorabioa > orain) { ctx.fillStyle = '#F5B700'; for (let n = 0; n < 3; n++) { const a = orain / 250 + n * 2.1; ctx.fillRect(Math.round(x + Math.cos(a) * 14) - 2, Math.round(burua + 6 + Math.sin(a) * 4) - 2, 5, 5); } }
     if (p.bunbuiloa?.arte > orain) bunbuiloa(x, burua - 8, p.bunbuiloa.testua);
     else if (p === hautatua || p === gainean || p.irakaslea) etiketa(x, burua - 6, p.izena);
   }
@@ -206,6 +257,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   const gelditu = () => { bizirik = false; clearInterval(tenporizadorea); };
   function pausoa(dt, orain) {
     if (orain > bisita) { bisita = orain + 240e3 + Math.random() * 240e3; irakasleaSartu(); }
+    if (orain > nestro) { nestro = orain + 480e3 + Math.random() * 420e3; nestroSartu(); }
     for (const p of pertsonak) {
       if (p.bidea.length) {
         let v = 2.6 * dt; // tiles this step; may cross several tiles when frames are slow (background tab)
@@ -216,14 +268,15 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
           if (d <= v) { p.i = ti; p.j = tj; p.bidea.shift(); v -= d; if (!p.bidea.length) { p.heldu = 1; if (p.eserlekua) { p.norabidea = 'SE'; p.eserita = p.pose !== 3; } } }
           else { p.i += di / d * v; p.j += dj / d * v; v = 0; }
         }
-      } else if (p.irakaslea) irakasleaPentsatu(p, orain);
+      } else if (p.nestro) nestroPentsatu(p, orain);
+      else if (p.irakaslea) irakasleaPentsatu(p, orain);
       else if (orain > p.noiz && !(p.eskuz > orain)) joan(p, helburua(p));
     }
   }
   function marraztu(orain) {
     const t = performance.now();
     ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false;
-    lurra();
+    lurra(t);
     for (const o of HORMAKOAK) { const b = hormakoaBox(o); if (b) irudia(o.s, b[0], b[1], o.horma === 'R'); }
     if (ALFONBRA) { altzariaMarraztu(ALFONBRA, t); const [x, y] = P(ALFONBRA.i + 1, ALFONBRA.j + 1);
       ctx.fillStyle = `rgba(152,216,232,${.12 + .1 * Math.sin(t / 500)})`; ctx.beginPath(); ctx.ellipse(x, y, 56, 26, 0, 0, 7); ctx.fill(); }
@@ -231,6 +284,10 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
       ...pertsonak.map(p => ({ k: p.eserlekua && p.heldu && !p.bidea.length && p.pose !== 3
         ? p.eserlekua.o.i + p.eserlekua.o.fi / 2 + p.eserlekua.o.j + p.eserlekua.o.fj / 2 + .01 : p.i + p.j + 1, f: () => pertsonaMarraztu(p, t) }))];
     gauzak.sort((a, b) => a.k - b.k).forEach(g => g.f());
+    kea = kea.filter(k => k.arte > orain);
+    for (const k of kea) { const [x, y] = P(k.i + .5, k.j + .5), f = 1 - (k.arte - orain) / 700; // Nestro's purple smoke puff
+      for (let n = 0; n < 7; n++) { const a = n * .9; ctx.fillStyle = `rgba(${n % 2 ? '60,40,110' : '120,90,190'},${.8 * (1 - f)})`;
+        ctx.beginPath(); ctx.arc(x + Math.cos(a) * 22 * f, y - 40 + Math.sin(a) * 30 * f, 8 + 10 * f, 0, 7); ctx.fill(); } }
     pertsonak.forEach(p => goikoak(p, orain));
   }
   function begizta(t) {
@@ -271,5 +328,6 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
 
   await freskatu();
   requestAnimationFrame(begizta);
-  return { freskatu, gelditu, _bisita: () => { bisita = 0; } };
+  return { freskatu, gelditu, hautatu: id => { hautatua = pertsonak.find(p => String(p.id) === String(id)) ?? null; if (hautatua) hautatua.bunbuiloa = { testua: hautatua.lana?.testua ?? 'Atsedenaldia', arte: Date.now() + 4e3 }; },
+    _bisita: () => { bisita = 0; }, _nestro: () => { nestro = 0; } };
 }

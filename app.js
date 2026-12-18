@@ -64,10 +64,10 @@ document.addEventListener('pointerdown', musikaJo, { once: true });
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) soinua(b.classList.contains('arriskua') ? 'mugitu' : 'klik'); }, true);
 document.addEventListener('ping', e => soinua(!e.detail.ok ? 'errorea' : e.detail.bidea ? 'ping' : 'ondo')); // sarea.js fires it for ping and for the check
 document.addEventListener('drop', () => soinua('mugitu'));
-const SOINU_IK = '<svg class="ik" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3z" fill="currentColor"/><path class="uhinak" d="M5 2h1v1H5zM5 5h1v1H5zM6 3h1v2H6z" fill="currentColor"/></svg>';
-const MUSIKA_IK = '<svg class="ik" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h5v2H4v4H3zM7 2h1v3H7zM0 5h4v3H0zM5 4h3v3H5z" fill="currentColor"/></svg>';
-const soinuBotoiak = () => `<button class="soinu-btn" data-soinua="soinua" title="Soinu-efektuak" aria-pressed="${localStorage.soinua === 'bai'}">${SOINU_IK}</button>`
-  + `<button class="soinu-btn" data-soinua="musika" title="Musika" aria-pressed="${localStorage.musika === 'bai'}">${MUSIKA_IK}</button>`;
+// Pixel icons (irudiak/ikonoak/soinu-ikonoak.py). The speaker button carries both icons; CSS shows the one for its state.
+const soinuBotoiak = () => `<button class="soinu-btn" data-soinua="soinua" title="Soinu-efektuak" aria-pressed="${localStorage.soinua === 'bai'}">${ik('soinua')}${ik('soinua-ez')}</button>`
+  + `<button class="soinu-btn" data-soinua="musika" title="Musika" aria-pressed="${localStorage.musika === 'bai'}">${ik('musika')}</button>`
+  + `<button class="soinu-btn" id="hurrengo-abestia" title="Hurrengo abestia" ${localStorage.musika === 'bai' ? '' : 'hidden'}>${ik('hurrengo-abestia')}</button>`;
 
 const IRAKASLEAK = ['igor', 'jonathan']; // teacher avatars that visit the lobby as random events
 const AVATARRAK = ['ander', 'jon', 'seguradis', 'sharko', 'aloren', 'arugun', 'toochy', 'bahamonte', 'claudieta', 'basadez'];
@@ -202,8 +202,9 @@ async function hasi() {
   $('#nab').querySelectorAll('[data-soinua]').forEach(b => b.onclick = () => {
     const k = b.dataset.soinua, bai = localStorage[k] !== 'bai';
     localStorage[k] = bai ? 'bai' : 'ez'; b.setAttribute('aria-pressed', bai);
-    if (k === 'musika') musikaJo(); else soinua('klik');
+    if (k === 'musika') { musikaJo(); $('#hurrengo-abestia').hidden = !bai; } else soinua('klik');
   });
+  $('#hurrengo-abestia').onclick = () => musika.onended();
   $('#irten').onclick = async () => { await sb.auth.signOut(); location.reload(); };
   await fitxak[0][1]();
   if (ni.rola === 'taldea') sb.from('enpresak').select('izena').maybeSingle().then(({ data }) => mezua(`👋 Kaixo, ${data?.izena ?? ni.izena}! Ongi etorri berriro.`, true));
@@ -312,21 +313,31 @@ function kidearenLana(k, zer) {
 }
 async function tailerraFitxa() {
   const n = ++bista; fitxaAktiboa('Tailerra');
-  await pantaila(goiburua('Tailerra', 'Zuen avatarrak, bakoitza bere matxuraren lekuan. Sakatu avatar bat eta gero lurra edo altzari bat: hara joango da, eta 45 s barru bere lanera itzuliko da. Sakatu iragarki-taula epeak ikusteko.')
-    + '<div id="tailerra"></div><p class="laguntza" id="avatarrik-gabe"></p>');
+  await pantaila(goiburua('Tailerra', 'Zuen avatarrak, bakoitza bere matxuraren lekuan. Sakatu avatar bat eta gero lurra edo altzari bat: hara joango da, eta 45 s barru bere lanera itzuliko da. Sakatu iragarki-taula epeak ikusteko. Kontuz Nestrorekin: noizean behin agertzen da eta lanetik botatzen zaituzte pixka batean (eszenan bakarrik, notak ez dira aldatzen).')
+    + '<div id="tailerra"></div><ul class="tailer-kideak" id="tailer-kideak"></ul><p class="laguntza" id="avatarrik-gabe"></p>');
   if (n !== bista) return;
   let zer = [], kideak = [];
   const datuak = async () => {
     [zer, kideak] = await Promise.all([sb.from('esleipenak').select('*, matxurak(*)').then(ok), sb.from('kideak').select('*').order('id').then(ok)]);
-    const esaldiak = (await sb.from('ezarpenak').select('balioa').eq('gakoa', 'irakasle_esaldiak').maybeSingle().then(ok))?.balioa ?? {};
+    const [ez, enp] = await Promise.all([sb.from('ezarpenak').select('balioa').eq('gakoa', 'irakasle_esaldiak').maybeSingle().then(ok),
+      sb.from('enpresak').select('izena').maybeSingle().then(ok)]);
+    const esaldiak = ez?.balioa ?? {};
     const gabe = kideak.filter(k => !k.avatarra).map(k => esc(k.izena));
     const oharra = $('#avatarrik-gabe');
     if (oharra) oharra.innerHTML = !kideak.length ? 'Tailerra hutsik dago: gehitu kideak eta aukeratu bakoitzaren avatarra «Gure matxurak» → Taldekideak atalean.'
       : gabe.length ? `Avatarrik gabe: ${gabe.join(', ')}. Aukeratu bat «Gure matxurak» → Taldekideak atalean.` : '';
-    return { kideak: kideak.map(k => ({ ...k, lana: kidearenLana(k, zer) })), esaldiak };
+    const lanak = kideak.map(k => ({ ...k, lana: kidearenLana(k, zer) }));
+    // Roster under the scene: who is where, at a glance; a click selects that avatar in the room.
+    const ul = $('#tailer-kideak');
+    if (ul) ul.innerHTML = lanak.filter(k => k.avatarra).map(k => `<li><button data-kide="${k.id}" class="${k.lana?.larria ?? ''}">
+      <span class="aurpegia" style="background-image:url(irudiak/avatarrak/jokoa/${k.avatarra}.png)" aria-hidden="true"></span>
+      <span><b>${esc(k.izena)}</b><small>${k.lana ? esc(k.lana.testua) : 'Atsedenaldia'}</small></span></button></li>`).join('');
+    return { kideak: lanak, esaldiak, enpresa: enp?.izena ?? ni.izena };
   };
   const { tailerra } = await import(`./tresnak/tailerra.js${V}`);
-  if (n === bista) await tailerra($('#tailerra'), { datuak, soinua, onTaula: () => taulaLeihoa(zer, kideak) });
+  if (n !== bista) return;
+  const t = await tailerra($('#tailerra'), { datuak, soinua, onTaula: () => taulaLeihoa(zer, kideak) });
+  $('#tailer-kideak').onclick = e => { const b = e.target.closest('[data-kide]'); if (b) t.hautatu(b.dataset.kide); };
 }
 // The notice board: every unfinished matxura, nearest deadline first, with who has it.
 function taulaLeihoa(zer, kideak) {

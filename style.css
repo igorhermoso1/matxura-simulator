@@ -441,11 +441,12 @@ body:has(main > .kargatzen) .kargatzen { color: var(--white); }
 @media (prefers-reduced-motion: reduce) { #atzealdea video { display: none; } }
 
 /* Scroll-barrak: Harrobia koloreak; tiradera = kubo gorria (Chromium/Edge/Safari). Firefoxek ez du irudirik onartzen: koloreak bakarrik. */
-::-webkit-scrollbar { width: 16px; height: 16px; }
-::-webkit-scrollbar-track { background: var(--sky-2); }
-::-webkit-scrollbar-thumb { background: url(irudiak/kuboa-scroll.png) center / 12px no-repeat, var(--navy);
-  border: 2px solid var(--sky-2); border-radius: var(--r-s); min-height: 32px; }
-::-webkit-scrollbar-thumb:hover { background-size: 15px; }
+::-webkit-scrollbar { width: 24px; height: 24px; }
+::-webkit-scrollbar-track { background: linear-gradient(90deg, transparent 10px, var(--sky) 10px 14px, transparent 14px), var(--sky-2); }
+::-webkit-scrollbar-thumb { min-height: 48px; border-radius: 0;
+  background: url(irudiak/kuboa-scroll.png) center / 22px no-repeat, linear-gradient(90deg, transparent 8px, var(--navy) 8px 16px, transparent 16px); }
+::-webkit-scrollbar-thumb:horizontal { background: url(irudiak/kuboa-scroll.png) center / 22px no-repeat, linear-gradient(transparent 8px, var(--navy) 8px 16px, transparent 16px); }
+::-webkit-scrollbar-thumb:hover { background-size: 24px, auto; }
 ::-webkit-scrollbar-corner { background: var(--sky-2); }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--red) var(--sky-2); } }
 
@@ -466,7 +467,8 @@ nav button .ik { margin-right: .35rem; }
 nav .soinu-btn { padding: .4rem .5rem; }
 nav .soinu-btn .ik { margin: 0; width: 1.2em; height: 1.2em; }
 nav .soinu-btn[aria-pressed="false"] { opacity: .45; }
-nav .soinu-btn[aria-pressed="false"] .uhinak { display: none; }
+nav .soinu-btn[data-soinua="soinua"][aria-pressed="false"] { opacity: 1; }
+nav .soinu-btn[data-soinua="soinua"][aria-pressed="true"] .ik:last-child, nav .soinu-btn[data-soinua="soinua"][aria-pressed="false"] .ik:first-child { display: none; }
 .ikonoa .ik { width: 1.6rem; height: 1.6rem; vertical-align: 0; }
 .tresna-ikonoa .ik { width: 2.6rem; height: 2.6rem; vertical-align: 0; }
 .aurpegia .ik { width: 1.6rem; height: 1.6rem; }
@@ -520,3 +522,12 @@ h1 .anim { width: 1.1em; height: 1.1em; vertical-align: -.1em; }
 :is(button.nagusia, button[aria-pressed="true"], nav button[aria-current="page"], .nota) :is(img.ik, .anim) {
   filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
 #tailerra canvas { display: block; width: 100%; height: auto; border: 1px solid var(--navy); border-radius: var(--r); background: var(--sky-2); touch-action: manipulation; }
+
+/* Tailerra: roster under the scene (who is doing what); a click selects that avatar in the room. */
+.tailer-kideak { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: .75rem 0 0; }
+.tailer-kideak button { display: flex; align-items: center; gap: .5rem; text-align: left; background: var(--white); color: var(--navy); border: 1px solid var(--navy); padding: .3rem .7rem .3rem .3rem; }
+.tailer-kideak button:hover { background: var(--sky-2); }
+.tailer-kideak button.gaur { box-shadow: inset 4px 0 0 #F5B700; }
+.tailer-kideak button.pasata { box-shadow: inset 4px 0 0 var(--red); }
+.tailer-kideak small { display: block; font-weight: 400; max-width: 22ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tailer-kideak .aurpegia { width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--sky-2) no-repeat; background-size: 128px auto; background-position: 0 -4px; image-rendering: pixelated; border: 1px solid var(--navy); }
