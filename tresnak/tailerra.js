@@ -58,32 +58,40 @@ console.assert(bidea([9, 0], [9, 3]).length === 3 && bidea([3, 10], [2, 12]).at(
 const ausaz = a => a[Math.floor(Math.random() * a.length)];
 const NORA = { SE: 0, NE: 1, SW: 2, NW: 3 };
 
-export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => {}, onTresna = () => {}, irakasleak = ['igor', 'jonathan'] }) {
-  el.innerHTML = `<div class="tailer-tresnak" role="toolbar" aria-label="Tailerraren zooma">
+export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => {}, onTresna = () => {}, onLorpenak = () => {}, onMugitu = () => {}, irakasleak = ['igor', 'jonathan'] }) {
+  el.innerHTML = `<div class="tailer-tresnak" role="toolbar" aria-label="Tailerraren kamera">
       <button data-zoom="-1" title="Txikiagotu" aria-label="Txikiagotu">−</button><output>100 %</output><button data-zoom="1" title="Handiagotu" aria-label="Handiagotu">+</button>
-      <button data-zoom="0" title="Doitu">Doitu</button><button data-osoa title="Pantaila osoa">⛶ Pantaila osoa</button></div>
-    <div class="tailer-markoa"><canvas class="tailerra-canvas" width="${CW * K}" height="${CH * K}" role="img"
-    aria-label="Taldearen tailerra: taldekideen avatarrak euren lanean"></canvas></div>`;
-  const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), markoa = el.querySelector('.tailer-markoa');
-  // Zoom = the canvas grows inside a scrolling frame; clicks still map through getBoundingClientRect.
-  let zooma = 1, arrastatu = null; const bizia = new AbortController(); // window listeners, dropped when the scene stops
-  const zoomJarri = z => {
-    const fx = (markoa.scrollLeft + markoa.clientWidth / 2) / markoa.scrollWidth, fy = (markoa.scrollTop + markoa.clientHeight / 2) / markoa.scrollHeight;
-    zooma = Math.min(3, Math.max(1, Math.round(z * 4) / 4)); cv.style.width = zooma * 100 + '%';
-    el.querySelector('output').textContent = Math.round(zooma * 100) + ' %';
-    markoa.scrollLeft = fx * markoa.scrollWidth - markoa.clientWidth / 2; markoa.scrollTop = fy * markoa.scrollHeight - markoa.clientHeight / 2;
-  };
-  el.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => zoomJarri(+b.dataset.zoom ? zooma + +b.dataset.zoom * .25 : 1));
+      <button data-zoom="0" title="Ikuspegi osoa">Doitu</button><small>Gurpila: zooma · Erdiko edo eskuineko botoia sakatuta: mugitu</small>
+      <button data-osoa title="Pantaila osoa">⛶ Pantaila osoa</button></div>
+    <canvas class="tailerra-canvas" width="${CW * K}" height="${CH * K}" role="img"
+    aria-label="Taldearen tailerra: taldekideen avatarrak euren lanean"></canvas>`;
+  const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
+  // Camera like a scene editor: wheel zooms towards the cursor, middle or right button held pans. World point = screen / z + [vx, vy].
+  const kam = { z: 1, vx: 0, vy: 0 }, bizia = new AbortController(); // window listeners, dropped when the scene stops
+  let arrastatu = null;
+  const mugatu = () => { kam.z = Math.min(3, Math.max(1, kam.z));
+    kam.vx = Math.min(CW - CW / kam.z, Math.max(0, kam.vx)); kam.vy = Math.min(CH - CH / kam.z, Math.max(0, kam.vy));
+    el.querySelector('output').textContent = Math.round(kam.z * 100) + ' %'; };
+  const zoomJarri = (z, [px, py] = [CW / 2, CH / 2]) => { // keeps the world point under (px, py) in place
+    const wx = px / kam.z + kam.vx, wy = py / kam.z + kam.vy; kam.z = z;
+    kam.vx = wx - px / kam.z; kam.vy = wy - py / kam.z; mugatu(); };
+  el.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => +b.dataset.zoom ? zoomJarri(kam.z + +b.dataset.zoom * .25) : zoomJarri(1));
   el.querySelector('[data-osoa]').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.();
-  markoa.addEventListener('wheel', ev => { if (ev.ctrlKey) { ev.preventDefault(); zoomJarri(zooma - Math.sign(ev.deltaY) * .25); } }, { passive: false });
-  // drag to pan when zoomed in; a short drag is still a click
-  markoa.onpointerdown = ev => { if (zooma > 1) arrastatu = { x: ev.clientX, y: ev.clientY, l: markoa.scrollLeft, t: markoa.scrollTop, mugitu: 0 }; };
-  addEventListener('pointerup', () => setTimeout(() => { arrastatu = null; }), { signal: bizia.signal });
+  const pantailan = ev => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * CW / r.width, (ev.clientY - r.top) * CH / r.height]; };
+  cv.addEventListener('wheel', ev => { ev.preventDefault(); zoomJarri(kam.z * (ev.deltaY < 0 ? 1.15 : 1 / 1.15), pantailan(ev)); }, { passive: false });
+  cv.addEventListener('contextmenu', ev => ev.preventDefault());
+  cv.addEventListener('pointerdown', ev => { if (ev.button === 1 || ev.button === 2) { ev.preventDefault(); cv.setPointerCapture(ev.pointerId);
+    arrastatu = { x: ev.clientX, y: ev.clientY, vx: kam.vx, vy: kam.vy }; cv.style.cursor = 'grabbing'; } });
+  addEventListener('pointerup', () => { if (arrastatu) { arrastatu = null; cv.style.cursor = 'default'; } }, { signal: bizia.signal });
   const img = Object.fromEntries(await Promise.all(IZENAK.map(async n => [n, await kargatu(url(`lobby/jokoa/${n}.png`))])));
   const orriak = {}, orria = async k => (orriak[k] ??= kargatu(url(`avatarrak/jokoa/${k}.png`)));
+  const ikonoak = {}; // badge icons, loaded on first use; null until ready
+  const ikonoa = n => { if (!(n in ikonoak)) { ikonoak[n] = null; kargatu(url(`ikonoak/${n}.png`)).then(im => { ikonoak[n] = im; }); } return ikonoak[n]; };
 
   let pertsonak = [], esaldiak = {}, enpresa = '', hautatua = null, gainean = null, bisita = Date.now() + 40e3 + Math.random() * 50e3,
-    nestro = Date.now() + 120e3 + Math.random() * 120e3, kea = [];
+    nestro = Date.now() + 120e3 + Math.random() * 120e3, kea = [], intsigniak = [], prestigioa = 0;
+  // Events (deliveries, grades, Nestro) already seen on this PC are not replayed; the first visit replays nothing.
+  let ikusita = +localStorage.getItem('tailer-ikusita') || Date.now();
   const okupatuta = () => new Set(pertsonak.map(p => p.eserlekua).filter(Boolean));
 
   // Where a member should be right now, from their task (computed by app.js) or a random free-time activity.
@@ -108,7 +116,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   async function freskatu() {
     const d = await datuak().catch(() => null);
     if (!d) return;
-    esaldiak = d.esaldiak ?? {}; enpresa = d.enpresa ?? '';
+    esaldiak = d.esaldiak ?? {}; enpresa = d.enpresa ?? ''; intsigniak = d.intsigniak ?? []; prestigioa = d.prestigioa ?? 0;
     const berriak = [];
     let m = 0;
     for (const k of d.kideak.filter(k => k.avatarra)) {
@@ -121,12 +129,23 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
       if (p.orria) berriak.push(p);
     }
     pertsonak = [...berriak, ...pertsonak.filter(p => p.irakaslea)];
+    // New events since last time: a speech bubble on the member (delivery, grade) or a real Nestro visit.
+    const orain = Date.now(), berriGertaerak = (d.gertaerak ?? []).filter(g => +new Date(g.data) > ikusita).sort((a, b) => new Date(a.data) - new Date(b.data));
+    for (const g of berriGertaerak) {
+      const p = pertsonak.find(p => p.id === g.kidea) ?? ausaz(pertsonak.filter(p => !p.irakaslea));
+      if (g.mota === 'nestro') nestroSartu(p ? [p] : [], g.testua);
+      else if (p) p.bunbuiloa = { testua: g.testua, arte: orain + 6e3 };
+    }
+    if (berriGertaerak.length) soinua('ondo');
+    ikusita = Math.max(ikusita, ...(d.gertaerak ?? []).map(g => +new Date(g.data))); localStorage.setItem('tailer-ikusita', ikusita);
   }
 
   // Teacher visit: in by the door, two or three stops next to members with a speech bubble, out again.
   async function irakasleaSartu() {
-    const k = ausaz(irakasleak), orri = await orria(k);
-    if (!orri) return; // sheet not generated yet: no visit
+    const libre = irakasleak.filter(k => !pertsonak.some(p => p.id === 'ir-' + k)); // one instance per teacher at a time
+    if (!libre.length) return;
+    const k = ausaz(libre), orri = await orria(k);
+    if (!orri || pertsonak.some(p => p.id === 'ir-' + k)) return; // sheet not generated yet, or it came in while loading
     const geldiuneak = pertsonak.filter(p => !p.irakaslea).sort(() => Math.random() - .5).slice(0, 2 + (Math.random() * 2 | 0))
       .map(p => [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, b]) => [Math.round(p.i) + a, Math.round(p.j) + b])
         .find(([a, b]) => a >= 0 && b >= 0 && a < W && b < H && !blokeatuta.has(`${a},${b}`)) ?? ausaz(libreak));
@@ -138,10 +157,13 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   }
   // Nestro: a chaotic mishap. He teleports (no walking) next to two or three members and knocks each one off their task
   // for 20 s with a random setback. Only the lobby scene changes: no data, marks or deadlines are touched.
-  async function nestroSartu() {
-    const orri = await orria('nestro'), biktimak = pertsonak.filter(p => !p.irakaslea).sort(() => Math.random() - .5).slice(0, 2 + (Math.random() * 2 | 0));
-    if (!orri || !biktimak.length) return;
-    pertsonak.push({ id: 'nestro', izena: 'Nestro', irakaslea: 1, nestro: 1, orria: orri, i: ATEA[0], j: ATEA[1] + 2, bidea: [], noiz: 0, norabidea: 'SW', biktimak, kanpoan: 1 });
+  // benetakoa = the real setback text from the teacher's release (migrazioa-06); without it the mischief is scene-only.
+  async function nestroSartu(biktimak, benetakoa) {
+    if (pertsonak.some(p => p.nestro)) return; // one Nestro at a time
+    const orri = await orria('nestro');
+    biktimak ??= pertsonak.filter(p => !p.irakaslea).sort(() => Math.random() - .5).slice(0, 2 + (Math.random() * 2 | 0));
+    if (!orri || !biktimak.length || pertsonak.some(p => p.nestro)) return;
+    pertsonak.push({ id: 'nestro', izena: 'Nestro', irakaslea: 1, nestro: 1, orria: orri, i: ATEA[0], j: ATEA[1] + 2, bidea: [], noiz: 0, norabidea: 'SW', biktimak, benetakoa, kanpoan: 1 });
   }
   const ZORIGAITZAK = ['Bamf! Kablea lapurtu dizut!', 'Pantaila urdina! Hehehe…', 'Kafea teklatuaren gainera!', 'Wifia desagertu da… bamf!',
     'Zure RAMa nirea da orain!', 'Pasahitza aldatu dizut!', 'Inprimagailuak papera jan du!', 'Eguneratzea: % 0… % 1…'];
@@ -153,7 +175,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     const ondoan = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, c]) => [Math.round(b.i) + a, Math.round(b.j) + c])
       .find(([a, c]) => a >= 0 && c >= 0 && a < W && c < H && !blokeatuta.has(`${a},${c}`)) ?? ausaz(libreak);
     [p.i, p.j] = ondoan; p.kanpoan = 0; kea.push({ i: p.i, j: p.j, arte: orain + 700 }); soinua('nestro');
-    p.bunbuiloa = { testua: ausaz(ZORIGAITZAK), arte: orain + 3.5e3 }; p.itxaron = orain + 4e3;
+    p.bunbuiloa = { testua: p.benetakoa ?? ausaz(ZORIGAITZAK), arte: orain + (p.benetakoa ? 7e3 : 3.5e3) }; p.itxaron = orain + (p.benetakoa ? 7.5e3 : 4e3);
     b.bunbuiloa = { testua: 'Ezta posible!', arte: orain + 2.5e3 }; b.zorabioa = orain + 20e3;
     joan(b, { t: ausaz(libreak) }); b.eskuz = b.noiz = orain + 20e3; // knocked off the task; back to it after 20 s
   }
@@ -189,14 +211,16 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   function leihoa(horma, a, w, t) {
     const Q = horma === 'L' ? k => P(0, k) : k => P(k, 0), p0 = Q(a - w / 2), p1 = Q(a + w / 2);
     lauki(gora(p0, 108), gora(p1, 108), gora(p1, 44), gora(p0, 44), '#003082');
-    const g = ctx.createLinearGradient(0, p0[1] - 104, 0, p0[1] - 48); g.addColorStop(0, '#7FC4EA'); g.addColorStop(1, '#D6F0FA');
+    const a2 = argia(), g = ctx.createLinearGradient(0, p0[1] - 104, 0, p0[1] - 48);
+    g.addColorStop(0, { eguna: '#7FC4EA', ilunabarra: '#F08A5D', gaua: '#0B1A3F' }[a2]); g.addColorStop(1, { eguna: '#D6F0FA', ilunabarra: '#FFD08A', gaua: '#1E2F63' }[a2]);
     const m = 5, q0 = Q(a - w / 2 + .12), q1 = Q(a + w / 2 - .12);
     lauki(gora(q0, 108 - m), gora(q1, 108 - m), gora(q1, 44 + m), gora(q0, 44 + m), g);
     const qm = Q(a); ctx.strokeStyle = '#003082'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(...gora(qm, 104)); ctx.lineTo(...gora(qm, 48)); ctx.moveTo(...gora(q0, 76)); ctx.lineTo(...gora(q1, 76)); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let n = 0; n < 2; n++) { const [x, y] = gora(Q(a - w / 4 + n * w / 2), 96); ctx.fillRect(x - 6, y + (horma === 'L' ? 3 : -3), 3, 14); }
+    if (a2 === 'gaua') { ctx.fillStyle = '#FFF6C8'; for (let n = 0; n < 4; n++) { const [sx, sy] = gora(Q(a - w / 2 + .3 + n * w / 4.6), 60 + (n * 17) % 40); ctx.fillRect(sx, sy, 2, 2); } return; }
     // sunbeam on the floor, breathing slowly
-    const al = .16 + .04 * Math.sin(t / 1500), f = horma === 'L' ? k => P(3.5, k) : k => P(k, 3.5);
+    const al = (a2 === 'ilunabarra' ? .1 : .16) + .04 * Math.sin(t / 1500), f = horma === 'L' ? k => P(3.5, k) : k => P(k, 3.5);
     ctx.globalAlpha = al; lauki(Q(a - w / 2), Q(a + w / 2), f(a + w / 2 + 1), f(a - w / 2 + 1), '#FFF6C8'); ctx.globalAlpha = 1;
   }
   function errotulua() { // company sign on the right wall, skewed to the wall's slope
@@ -205,6 +229,25 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     ctx.font = '700 15px "Space Grotesk", system-ui, sans-serif'; const w = Math.min(ctx.measureText(enpresa).width + 24, 260);
     ctx.fillStyle = '#E8183A'; ctx.fillRect(0, 0, w, 24); ctx.fillStyle = '#B3102A'; ctx.fillRect(0, 21, w, 3);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(enpresa, 12, 17, w - 24); ctx.restore();
+  }
+  // Real-time light: day, dusk (18–20 h) and night (20–7 h). Night darkens the windows and the room; desks glow.
+  const argia = () => { const h = new Date().getHours(); return h >= 20 || h < 7 ? 'gaua' : h >= 18 ? 'ilunabarra' : 'eguna'; };
+  function lorpenTaula() { // badge board on the right wall; earned badges in colour, the rest as faint silhouettes
+    const [x, y] = P(11.6, 0); ctx.save(); ctx.translate(x, y - 108); ctx.transform(1, .5, 0, 1, 0, 0);
+    ctx.fillStyle = '#8B5A2B'; ctx.fillRect(0, 0, 86, 60); ctx.fillStyle = '#F4EBD9'; ctx.fillRect(4, 4, 78, 52);
+    ctx.fillStyle = '#003082'; ctx.font = '700 8px "Space Grotesk", system-ui'; ctx.textAlign = 'center'; ctx.fillText('LORPENAK', 43, 13);
+    intsigniak.slice(0, 6).forEach((b, n) => { const im = ikonoa(b.ikonoa); if (!im) return;
+      ctx.globalAlpha = b.lortua ? 1 : .18; ctx.drawImage(im, 8 + (n % 3) * 25, 16 + Math.floor(n / 3) * 19, 18, 18); });
+    ctx.restore();
+  }
+  const lorpenBox = () => { const [x, y] = P(11.6, 0); return [x, y - 108, 86, 60 + 43]; }; // parallelogram's bounding box
+  function apaingarriak(t) { // unlocked by prestige: poster (100), trophy (300), golden rug glow (600)
+    if (prestigioa >= 100) { const [x, y] = P(0, 6); ctx.save(); ctx.translate(x, y - 116); ctx.transform(1, -.5, 0, 1, 0, 0);
+      ctx.fillStyle = '#003082'; ctx.fillRect(0, 0, 40, 52); ctx.fillStyle = '#E8183A'; ctx.fillRect(4, 4, 32, 30);
+      ctx.fillStyle = '#fff'; ctx.font = '700 7px system-ui'; ctx.textAlign = 'center'; ctx.fillText('HARROBIA', 20, 44); ctx.fillText('SMR', 20, 22); ctx.restore(); }
+    if (prestigioa >= 300) { const [x, y] = P(16.5, 0.5); const ty = y - 112 + Math.sin(t / 700) * 1.5;
+      ctx.fillStyle = '#F5B700'; ctx.fillRect(x - 6, ty, 12, 9); ctx.fillRect(x - 2, ty + 9, 4, 4); ctx.fillRect(x - 5, ty + 13, 10, 3);
+      ctx.fillStyle = '#FFE58A'; ctx.fillRect(x - 4, ty + 1, 2, 5); }
   }
   function lurra(t) {
     const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#CFEAF4'); g.addColorStop(1, '#F7FBFD');
@@ -221,7 +264,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     ctx.strokeStyle = 'rgba(122,72,30,.25)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let j = 1; j < H; j++) { ctx.moveTo(...P(0, j)); ctx.lineTo(...P(W, j)); }
     ctx.stroke();
-    leihoa('L', 9, 2.4, t); leihoa('R', 15.5, 2.4, t); errotulua();
+    leihoa('L', 9, 2.4, t); leihoa('R', 15.5, 2.4, t); errotulua(); lorpenTaula(); apaingarriak(t);
     ctx.beginPath(); ctx.moveTo(...P(0, H)); ctx.lineTo(...P(W, H)); ctx.lineTo(...P(W, 0)); ctx.lineWidth = 3; ctx.strokeStyle = '#003082'; ctx.stroke();
   }
   function bunbuiloa(x, y, testua) {
@@ -292,7 +335,8 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   }
   function marraztu(orain) {
     const t = performance.now();
-    ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(K, 0, 0, K, 0, 0); ctx.fillStyle = '#CFEAF4'; ctx.fillRect(0, 0, CW, CH);
+    ctx.setTransform(K * kam.z, 0, 0, K * kam.z, -kam.vx * K * kam.z, -kam.vy * K * kam.z); ctx.imageSmoothingEnabled = false;
     lurra(t);
     for (const o of HORMAKOAK) { const b = hormakoaBox(o); if (b) irudia(o.s, b[0], b[1], o.horma === 'R'); }
     if (ALFONBRA) { altzariaMarraztu(ALFONBRA, t); const [x, y] = P(ALFONBRA.i + 1, ALFONBRA.j + 1);
@@ -301,6 +345,11 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
       ...pertsonak.map(p => ({ k: p.eserlekua && p.heldu && !p.bidea.length && p.pose !== 3
         ? p.eserlekua.o.i + p.eserlekua.o.fi / 2 + p.eserlekua.o.j + p.eserlekua.o.fj / 2 + .01 : p.i + p.j + 1, f: () => pertsonaMarraztu(p, t) }))];
     gauzak.sort((a, b) => a.k - b.k).forEach(g => g.f());
+    if (argia() !== 'eguna') { ctx.fillStyle = argia() === 'gaua' ? 'rgba(10,20,60,.28)' : 'rgba(120,60,20,.10)'; ctx.fillRect(0, 0, CW, CH);
+      for (const o of ALTZARIAK.filter(o => o.s === 'mahaia' && o.mahaia !== undefined || o.s === 'tb-a')) { const [x, y] = P(o.i + o.fi / 2, o.j + o.fj / 2);
+        const g = ctx.createRadialGradient(x, y - 30, 2, x, y - 30, 46); g.addColorStop(0, 'rgba(255,240,180,.35)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - 46, y - 76, 92, 92); } }
+    if (prestigioa >= 600 && ALFONBRA) { const [x, y] = P(ALFONBRA.i + 1, ALFONBRA.j + 1); ctx.fillStyle = `rgba(245,183,0,${.15 + .1 * Math.sin(t / 400)})`; ctx.beginPath(); ctx.ellipse(x, y, 62, 30, 0, 0, 7); ctx.fill(); }
     kea = kea.filter(k => k.arte > orain);
     for (const k of kea) { const [x, y] = P(k.i + .5, k.j + .5), f = 1 - (k.arte - orain) / 700; // Nestro's purple smoke puff
       for (let n = 0; n < 7; n++) { const a = n * .9; ctx.fillStyle = `rgba(${n % 2 ? '60,40,110' : '120,90,190'},${.8 * (1 - f)})`;
@@ -316,7 +365,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   }
 
   // ---- input ----
-  const puntua = ev => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * CW / r.width, (ev.clientY - r.top) * CH / r.height]; };
+  const puntua = ev => { const [x, y] = pantailan(ev); return [x / kam.z + kam.vx, y / kam.z + kam.vy]; };
   const pertsonaHemen = (x, y) => [...pertsonak].filter(p => !p.irakaslea).reverse().find(p => { const [fx, fy] = oinak(p); return Math.abs(x - fx) < 18 && y < fy + 4 && y > fy - 96; });
   const taulaHemen = (x, y) => HORMAKOAK.filter(o => o.taula).some(o => { const b = hormakoaBox(o); return b && x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]; });
   const lauza = (x, y) => { const a = (x - OX) / 64, b = (y - OY) / 32; return [Math.floor(b + a), Math.floor(b - a)]; };
@@ -324,17 +373,16 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   const TRESNA = { 'sare-mahaia': 0, 'racka-a': 0, 'tailer-mahaia': 1 };
   const tresnaHemen = (x, y) => { const o = objektuaHemen(...lauza(x, y)); return o ? TRESNA[o.s] : undefined; };
   cv.onpointermove = ev => {
-    if (arrastatu && ev.buttons) { const dx = ev.clientX - arrastatu.x, dy = ev.clientY - arrastatu.y;
-      if (Math.hypot(dx, dy) > 6) arrastatu.mugitu = 1;
-      if (arrastatu.mugitu) { markoa.scrollLeft = arrastatu.l - dx; markoa.scrollTop = arrastatu.t - dy; cv.style.cursor = 'grabbing'; return; } }
+    if (arrastatu) { const r = cv.getBoundingClientRect(), f = CW / r.width / kam.z;
+      kam.vx = arrastatu.vx - (ev.clientX - arrastatu.x) * f; kam.vy = arrastatu.vy - (ev.clientY - arrastatu.y) * f; mugatu(); return; }
     const [x, y] = puntua(ev); gainean = pertsonaHemen(x, y);
     cv.style.cursor = gainean || taulaHemen(x, y) || hautatua || tresnaHemen(x, y) !== undefined ? 'pointer' : 'default';
   };
   cv.onclick = ev => {
-    if (arrastatu?.mugitu) return;
     const [x, y] = puntua(ev), orain = Date.now(), p = pertsonaHemen(x, y);
     if (p) { hautatua = p; soinua('klik'); p.bunbuiloa = { testua: p.lana?.testua ?? 'Atsedenaldia', arte: orain + 4e3 }; return; }
     if (taulaHemen(x, y)) { soinua('klik'); return onTaula(); }
+    { const b = lorpenBox(); if (x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]) { soinua('klik'); return onLorpenak(); } }
     if (!hautatua) { const t = tresnaHemen(x, y); if (t !== undefined) { soinua('klik'); onTresna(t); } return; }
     const [i, j] = lauza(x, y); if (i < 0 || j < 0 || i >= W || j >= H) { hautatua = null; return; }
     const o = objektuaHemen(i, j), hartuta = okupatuta(); hartuta.delete(hautatua.eserlekua);
@@ -348,10 +396,15 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     else if (!o) h = { t: [i, j], pose: ALFONBRA && i >= ALFONBRA.i && i < ALFONBRA.i + 2 && j >= ALFONBRA.j && j < ALFONBRA.j + 2 ? 3 : null };
     if (!h || (!h.e && !h.t)) return;
     joan(hautatua, h); hautatua.eskuz = orain + 45e3; hautatua.noiz = orain + 45e3; soinua('klik');
+    onMugitu(hautatua.id, h.e ? { e: ESERLEKUAK.indexOf(h.e) } : { t: h.t, pose: h.pose ?? null });
   };
 
   await freskatu();
   requestAnimationFrame(begizta);
   return { freskatu, gelditu, hautatu: id => { hautatua = pertsonak.find(p => String(p.id) === String(id)) ?? null; if (hautatua) hautatua.bunbuiloa = { testua: hautatua.lana?.testua ?? 'Atsedenaldia', arte: Date.now() + 4e3 }; },
+    // A move made by a teammate on another PC (Realtime broadcast): same walk, same 45 s.
+    mugitu: (id, m) => { const p = pertsonak.find(p => String(p.id) === String(id)); if (!p) return;
+      const h = m.e !== undefined ? { e: ESERLEKUAK[m.e] } : { t: m.t, pose: m.pose }; if (h.e === undefined && !h.t) return;
+      joan(p, h); p.eskuz = p.noiz = Date.now() + 45e3; },
     _bisita: () => { bisita = 0; }, _nestro: () => { nestro = 0; } };
 }

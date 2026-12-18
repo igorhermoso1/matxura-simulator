@@ -5,7 +5,13 @@ import { esc, deskargatu } from './util.js';
 
 export const KATEGORIAK = [['cpu', '🧠 Prozesadorea (CPU)'], ['mobo', '🔌 Plaka nagusia'], ['ram', '💾 RAM memoria'], ['storage', '💿 Biltegiratzea'],
   ['gpu', '🎮 Txartel grafikoa (GPU)'], ['psu', '🔋 Elikatze-iturria'], ['cooler', '❄️ CPU hozkailua'], ['case', '📦 Kaxa']];
-export const PREZIO_DATA = '2026'; // catalogue prices are approximate, as of the IGORHARDWARE catalogue
+export let PREZIO_DATA = '2026'; // catalogue prices are approximate, as of the IGORHARDWARE catalogue
+// The teacher's price list (ezarpenak «pc_prezioak»: { data, prezioak: { id: €, … } }) overrides the catalogue in memory.
+export function prezioakEzarri(e) {
+  if (!e?.prezioak) return;
+  for (const p of Object.values(PC_CATALOG).flat()) if (+e.prezioak[p.id] > 0) p.price = +e.prezioak[p.id];
+  PREZIO_DATA = e.data;
+}
 const denda = izena => `https://www.pccomponentes.com/buscar/?query=${encodeURIComponent(izena.replace(/\(.*?\)/g, '').trim())}`;
 
 /** Warnings for choosing `item` in category `k` given the current build `b` (port of checkPieceCompatibility). */

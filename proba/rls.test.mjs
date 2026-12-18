@@ -205,4 +205,18 @@ await gisa(ira, `insert into ezarpenak values ('irakasle_esaldiak', '{"igor":["K
 await gisa(t1, `update ezarpenak set balioa = '{"igor":["hack"]}' where gakoa = 'irakasle_esaldiak'`); // RLS: 0 rows touched
 assert.equal((await gisa(t1, `select balioa from ezarpenak where gakoa = 'irakasle_esaldiak'`))[0].balioa.igor[0], 'Kaixo!');
 
+// ---------- migrazioa-06: Nestro's real setback (teacher only, groups can't undo it) ----------
+await db.exec(readFileSync(new URL('../supabase/migrazioa-06.sql', import.meta.url), 'utf8'));
+await db.exec('grant all on all tables in schema public to authenticated');
+await gisa(ira, `insert into matxurak (id, jatorria, izenburua, deskribapena, epea_orduak) values ('KAT-N1','katalogoa','n','n', 48)`);
+await gisa(ira, `insert into esleipenak (matxura_id, taldea) values ('KAT-N1', $1)`, [t2]); // T2's only open assignment
+await huts(t2, `select nestro_askatu($1)`, [t2]);                                    // a group can't release him
+const [n1] = await gisa(ira, `select nestro_askatu($1) as r`, [t2]);
+assert.equal(n1.r.matxura_id, 'KAT-N1'); assert.match(n1.r.testua, /12 ordu/);
+const [nr] = await gisa(t2, `update esleipenak set nestro_orduak=0, nestro_testua=null, lehentasuna='altua' where matxura_id='KAT-N1' returning *`);
+assert.equal(nr.nestro_orduak, 12); assert.match(nr.nestro_testua, /12 ordu/); assert.equal(nr.lehentasuna, 'altua'); // re-plan ok, setback stays
+await gisa(t2, `update esleipenak set egoera='entregatua' where matxura_id='KAT-N1'`);
+const [n2] = await gisa(ira, `select nestro_askatu($1) as r`, [t2]);                 // nothing open left
+assert.equal(n2.r, null);
+
 console.log('RLS ok');

@@ -6,8 +6,8 @@ import { esc } from './util.js';
 const EPAIA = { correct: ['✓ Zuzena', 'ondo'], acceptable: ['⚠ Onargarria', 'abisua'], wrong: ['✗ Okerra', 'kritikoa'] };
 const ZAILTASUNA = { basic: 'Oinarrizkoa', intermediate: 'Ertaina', advanced: 'Aurreratua' };
 
-export function praktika(el) {
-  let inc = null, urratsa = 0, zuzenak = 0, okerrak = 0, erantzuna = null;
+export function praktika(el, { kasua } = {}) { // kasua: index to open straight away (the cube's daily challenge)
+  let inc = INCIDENCES[kasua] ?? null, urratsa = 0, zuzenak = 0, okerrak = 0, erantzuna = null;
 
   function marraztu() {
     if (!inc) {

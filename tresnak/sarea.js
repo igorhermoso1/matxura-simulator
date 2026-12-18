@@ -114,6 +114,39 @@ export function ping(S, nondikId, noraId) {
     ...[0, 1, 2, 3].map(i => `✅ ${b.k.ip}-ren erantzuna: bytes=32 denbora=${ms + i}ms TTL=64`), '📊 4 bidalita, 4 jasota, %0 galera'] };
 }
 
+// DHCP: the first router with DHCP on that the client reaches by cable leases the lowest free .100–.199 host of its interface subnet.
+// shortcut: the pool comes from the router's first configured interface; pick the interface facing the client if scenarios need several pools.
+export function dhcp(S, id) {
+  const g = S.gailuak.find(d => d.id === id), huts = t => ({ ok: false, lerroak: [`❌ ${t}`] });
+  const r = S.gailuak.find(d => d.mota === 'router' && d.k.dhcp === 'bai' && bidea(S, id, d.id));
+  if (!r) return huts('DHCPDISCOVER: ez du erantzunik. Ez dago DHCP zerbitzaria duen routerrik kablez lotuta.');
+  const f = r.ifak.find(f => ipZuzena(f.ip) && maskaraZuzena(f.mask));
+  if (!f) return huts(`${r.izena}: DHCPa aktibo dago baina interfazeak ez du IP/maskara zuzenik.`);
+  const sarea = ipZbk(f.ip) & ipZbk(f.mask), hartuak = new Set(S.gailuak.filter(d => d !== g).flatMap(ipak));
+  for (let n = 100; n < 200; n++) {
+    const ip = [24, 16, 8, 0].map(b => ((sarea + n) >>> b) & 255).join('.');
+    if ((n & ~ipZbk(f.mask)) !== n || hartuak.has(ip)) continue;
+    Object.assign(g.k, { ip, mask: f.mask, gw: f.ip, dns: r.k.dns || f.ip });
+    return { ok: true, lerroak: ['📨 DHCPDISCOVER → 📩 DHCPOFFER → 📨 DHCPREQUEST → ✅ DHCPACK', `IP: ${ip} · Maskara: ${f.mask} · Gateway: ${f.ip} · DNS: ${g.k.dns} (${r.izena})`] };
+  }
+  return huts(`${r.izena}: DHCP poola beteta (.100–.199).`);
+}
+
+// nslookup: the client asks its configured DNS server, which must be reachable (same rules as ping) and hold the name in its zone.
+export function nslookup(S, id, izena) {
+  const g = S.gailuak.find(d => d.id === id), huts = t => ({ ok: false, lerroak: [`❌ ${t}`] });
+  izena = (izena ?? '').trim().toLowerCase();
+  if (!izena) return huts('Idatzi izen bat (adib.: zerbitzaria.harrobia.eus).');
+  if (!g?.k.dns) return huts(`${g?.izena ?? 'Gailua'}: ez du DNS zerbitzaririk konfiguratuta.`);
+  const z = S.gailuak.find(d => ipak(d).includes(g.k.dns) && d.k.zona);
+  if (!z) return huts(`DNS zerbitzaria (${g.k.dns}) ez da aurkitu edo ez du zonarik (zerbitzari batean idatzi «izena = IPa»).`);
+  const p = ping(S, id, z.id);
+  if (!p.ok) return huts(`Ezin da DNS zerbitzarira iritsi: ${p.lerroak[0].replace(/^❌ /, '')}`);
+  const lerroa = z.k.zona.split('\n').map(l => l.split('=').map(x => x.trim())).find(([n]) => n.toLowerCase() === izena);
+  if (!lerroa || !ipZuzena(lerroa[1])) return huts(`Zerbitzaria: ${z.izena} (${g.k.dns}) · *** ${izena}: ez da aurkitu (NXDOMAIN)`);
+  return { ok: true, lerroak: [`Zerbitzaria: ${z.izena}`, `Helbidea: ${g.k.dns}`, '', `Izena: ${izena}`, `Helbidea: ${lerroa[1]}`] };
+}
+
 // Automatic check: ping every pair of IP devices. Report in Basque; ok only if every pair answers.
 export function egiaztapena(S) {
   const ipdun = S.gailuak.filter(g => du(g, 'ip')), lerroak = [], txarto = [];
@@ -145,7 +178,7 @@ export function garbitu(j) {
       return { id: 'g' + (i + 1), mota, izena: s(d.izena ?? d.name, 30) || MOTAK[mota][0] + (i + 1),
         x: z(d.x, MW - 100), y: z(d.y, MH - 100), fx: z(d.fx ?? d.x, MW - 100), fy: z(d.fy ?? d.y, MH - 100),
         k: { ip: s(k.ip, 15), mask: s(k.mask, 15), gw: s(k.gw ?? k.gateway, 15), dns: s(k.dns, 15), vlan: s(k.vlan, 4),
-          ssid: s(k.ssid, 32), pass: s(k.pass ?? k.wifiPass, 63), band: k.band === '5' ? '5' : '2.4' },
+          ssid: s(k.ssid, 32), pass: s(k.pass ?? k.wifiPass, 63), band: k.band === '5' ? '5' : '2.4', dhcp: k.dhcp === 'bai' ? 'bai' : '', zona: s(k.zona, 2000) },
         ifak: mota === 'router' ? (ifak(d).length ? ifak(d) : [{ id: 'g0/0', ip: '', mask: '' }, { id: 'g0/1', ip: '', mask: '' }]) : [] };
     }),
     loturak: (j.loturak ?? j.connections ?? []).map(l => ({ a: ids.get(String(l.a ?? l.from)), b: ids.get(String(l.b ?? l.to)), mota: s(l.mota ?? l.type, 12) }))
@@ -240,7 +273,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     <aside class="sim-konfig"></aside>
     <div class="sim-behea">
       <div class="sim-ping"><b><span class="anim pausa" style="background-image:url(irudiak/ikonoak/anim-ping.png)" aria-hidden="true"></span> Ping</b><select data-p1 aria-label="Nondik"></select><span>→</span><select data-p2 aria-label="Nora"></select>
-        <button data-ping class="nagusia">Bidali</button><button data-egiaztatu title="Gailu IPdun guztien arteko ping-ak"><span class="anim pausa" style="background-image:url(irudiak/ikonoak/anim-ondo.png)" aria-hidden="true"></span> Egiaztatu sarea</button></div>
+        <button data-ping class="nagusia">Bidali</button><input data-ns placeholder="nslookup izena" aria-label="nslookup: izena" size="16" spellcheck="false"><button data-nslookup title="Izen bat DNS bidez ebatzi (Nondik gailutik)">nslookup</button><button data-egiaztatu title="Gailu IPdun guztien arteko ping-ak"><span class="anim pausa" style="background-image:url(irudiak/ikonoak/anim-ondo.png)" aria-hidden="true"></span> Egiaztatu sarea</button></div>
       <pre class="kontsola" aria-live="polite">Konfiguratu IPak eta probatu konexioa ping-arekin.</pre>
       <div class="sim-ekintzak">
         <button data-json title="Deskargatu JSON"><img class="ik" src="irudiak/ikonoak/deskargatu.png" alt=""> JSON</button><button data-png title="Deskargatu irudia"><img class="ik" src="irudiak/ikonoak/logoa.png" alt=""> PNG</button>
@@ -366,10 +399,13 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
     konfig.innerHTML = `<h3><img class="ik" src="irudiak/ikonoak/${g.mota}.png" alt=""> ${esc(MOTAK[g.mota][0])}</h3>
       <label>Izena<input data-izena value="${esc(g.izena)}" maxlength="30"></label>
       ${du(g, 'ip') ? `<h4>IPv4</h4>${sar('ip', 'IP helbidea', '192.168.1.10')}<small data-ipmez></small>${sar('mask', 'Maskara', '255.255.255.0')}
-        ${sar('gw', 'Gateway (atebidea)', '192.168.1.1')}${sar('dns', 'DNS', '8.8.8.8')}${sar('vlan', 'VLAN', '10')}` : ''}
+        ${sar('gw', 'Gateway (atebidea)', '192.168.1.1')}${sar('dns', 'DNS', '8.8.8.8')}${sar('vlan', 'VLAN', '10')}
+        ${g.mota !== 'firewall' ? '<button data-dhcp title="IPa routerraren DHCPtik">🔄 IPa DHCP bidez lortu</button>' : ''}
+        ${g.mota === 'server' ? `<h4>DNS zerbitzaria</h4><label>Zona (lerro bakoitzean «izena = IPa»)<textarea data-k="zona" rows="4" spellcheck="false" placeholder="zerbitzaria.harrobia.eus = 192.168.1.10">${esc(g.k.zona ?? '')}</textarea></label>` : ''}` : ''}
       ${g.mota === 'router' ? '<h4>Interfazeak</h4>' + g.ifak.map((f, i) => `<fieldset><legend>${esc(f.id)}</legend>
         <label>IP<input data-if="${i}" data-ifk="ip" value="${esc(f.ip)}" placeholder="192.168.1.1" spellcheck="false"></label>
-        <label>Maskara<input data-if="${i}" data-ifk="mask" value="${esc(f.mask)}" spellcheck="false"></label></fieldset>`).join('') : ''}
+        <label>Maskara<input data-if="${i}" data-ifk="mask" value="${esc(f.mask)}" spellcheck="false"></label></fieldset>`).join('')
+        + `<h4>DHCP</h4><label class="aukera"><input type="checkbox" data-dhcpzerb ${g.k.dhcp === 'bai' ? 'checked' : ''}> DHCP zerbitzaria (.100–.199)</label>${sar('dns', 'Bezeroei emango zaien DNSa', '192.168.1.10')}` : ''}
       ${ap ? `<h4>WiFi</h4>${sar('ssid', 'SSID (WiFi izena)')}${sar('pass', 'Pasahitza')}
         <label>Banda<select data-k="band"><option value="2.4">2.4 GHz</option><option value="5">5 GHz</option></select></label>` : ''}
       ${hari && !ap ? `<h4>WiFi</h4>${sar('ssid', 'Konektatutako SSIDa')}${sar('pass', 'Pasahitza')}` : ''}
@@ -391,12 +427,16 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
   konfig.oninput = ev => {
     const g = gai(hautatua), t = ev.target;
     if (!g) return;
-    if (t.dataset.k) g.k[t.dataset.k] = t.value.trim();
+    if ('dhcpzerb' in t.dataset) g.k.dhcp = t.checked ? 'bai' : '';
+    else if (t.dataset.k) g.k[t.dataset.k] = t.dataset.k === 'zona' ? t.value : t.value.trim();
     else if (t.dataset.if) g.ifak[t.dataset.if][t.dataset.ifk] = t.value.trim();
     else if ('izena' in t.dataset) g.izena = t.value.slice(0, 30) || MOTAK[g.mota][0];
     egiaztatu(g); marraztu();
   };
-  konfig.onclick = ev => { if (ev.target.closest('[data-kendu]')) kendu(hautatua); };
+  konfig.onclick = ev => {
+    if (ev.target.closest('[data-kendu]')) kendu(hautatua);
+    if (ev.target.closest('[data-dhcp]')) { const r = dhcp(S, hautatua); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) { konfigMarraztu(); marraztu(); } }
+  };
   function kendu(id) {
     S.gailuak = S.gailuak.filter(g => g.id !== id);
     S.loturak = S.loturak.filter(l => l.a !== id && l.b !== id);
@@ -498,6 +538,7 @@ export function sarea(el, { eszenatokia: esz, gakoa = 'librea', atxiki, izenburu
       S.zonak.push({ id: 'z' + Date.now(), mota: d.obj, izena: izena.slice(0, 30), x: Math.round(ik.x + ik.w * .3), y: Math.round(ik.y + ik.h * .3), w, h }); marraztu();
     }
     if ('ping' in d) { const r = ping(S, $('[data-p1]').value, $('[data-p2]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) { animatu(r.bidea); jo('.sim-ping b .anim'); } el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
+    if ('nslookup' in d) { const r = nslookup(S, $('[data-p1]').value, $('[data-ns]').value); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); }
     if ('egiaztatu' in d) { const r = egiaztapena(S); idatzi(r.lerroak, r.ok ? 'ondo' : 'txarto'); if (r.ok) jo('[data-egiaztatu] .anim'); el.dispatchEvent(new CustomEvent('ping', { bubbles: true, detail: r })); }
     if ('planoaKendu' in d && confirm('Inportatutako planoa kendu?')) { delete S.planoa; marraztu(); }
     if ('garbitu' in d && confirm('Diagrama osoa ezabatu?')) { S = { n: 0, gailuak: [], loturak: [], zonak: [] }; hautatua = null; marraztu(); konfigMarraztu(); }

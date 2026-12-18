@@ -17,8 +17,10 @@ const kideak = [
   { id: 6, izena: 'Leire', avatarra: 'claudieta', lana: { toki: 'mahaia', testua: 'KAT-010 · BitLocker' } },
 ];
 window.T = await tailerra(document.getElementById('tailerra'), {
-  datuak: async () => ({ kideak, enpresa: 'Bit Konponketak', esaldiak: { igor: ['Zer moduz doa matxura?', 'Gogoratu epea!'], jonathan: ['Zer moduz doa matxura?', 'Gogoratu epea!'] } }),
-  onTaula: () => alert('taula'), onTresna: i => console.log('tresna', i), soinua: n => console.log('soinua', n),
+  datuak: async () => ({ kideak, enpresa: 'Bit Konponketak', esaldiak: { igor: ['Zer moduz doa matxura?', 'Gogoratu epea!'], jonathan: ['Zer moduz doa matxura?', 'Gogoratu epea!'] },
+    prestigioa: +(new URLSearchParams(location.search).get('p') ?? 650), intsigniak: [['ping', 1], ['entregak', 1], ['denbora', 0], ['k4', 1], ['domina-2', 0], ['sailkapena', 0]].map(([ikonoa, lortua]) => ({ ikonoa, lortua })),
+    gertaerak: window.gertaerak ?? [] }),
+  onTaula: () => console.log('taula'), onLorpenak: () => console.log('lorpenak'), onTresna: i => console.log('tresna', i), soinua: n => console.log('soinua', n), onMugitu: (id, m) => console.log('mugitu', id, JSON.stringify(m)),
 });
 </script>
 </body>

@@ -1,6 +1,6 @@
 // Network simulator rules (no DOM): node sarea.test.mjs
 import assert from 'node:assert/strict';
-import { eszenatokia, ping, ipZuzena, maskaraZuzena, garbitu, loturaMota } from '../tresnak/sarea.js';
+import { eszenatokia, ping, ipZuzena, maskaraZuzena, garbitu, loturaMota, dhcp, nslookup } from '../tresnak/sarea.js';
 
 assert.ok(ipZuzena('192.168.1.10') && !ipZuzena('192.168.1.256') && !ipZuzena('192.168.01.1') && !ipZuzena('1.2.3'));
 assert.ok(maskaraZuzena('255.255.255.0') && !maskaraZuzena('255.0.255.0'));
@@ -67,3 +67,20 @@ assert.equal(garbitu({ planoa: { src: png, w: 1200, h: 800 } }).planoa.src, png)
 assert.equal(garbitu({ planoa: { src: 'https://gaiztoa.eus/x.png' } }).planoa, undefined);
 assert.equal(garbitu({ planoa: { src: 'data:image/svg+xml;base64,PHN2Zz4=' } }).planoa, undefined);
 console.log('planoa ok');
+
+// DHCP and DNS: the router leases .100+ of its interface subnet; nslookup asks the DNS server set on the client.
+const D = eszenatokia('oficina'); // router g1, switch g2, pcs g3..g7, printer g8, server g9
+const dg = id => D.gailuak.find(d => d.id === id);
+assert.match(dhcp(D, 'g3').lerroak[0], /ez du erantzunik/);
+Object.assign(dg('g1').k, { dhcp: 'bai', dns: '192.168.1.10' }); dg('g1').ifak[0].ip = '192.168.1.1';
+const l1 = dhcp(D, 'g3'), l2 = dhcp(D, 'g4');
+assert.ok(l1.ok && l2.ok);
+assert.deepEqual([dg('g3').k.ip, dg('g3').k.gw, dg('g3').k.dns, dg('g4').k.ip], ['192.168.1.100', '192.168.1.1', '192.168.1.10', '192.168.1.101']);
+assert.match(nslookup(D, 'g3', 'web.harrobia.eus').lerroak[0], /ez da aurkitu edo ez du zonarik/);
+Object.assign(dg('g9').k, { ip: '192.168.1.10', zona: 'web.harrobia.eus = 192.168.1.20\nzerb.harrobia.eus=192.168.1.10' });
+assert.equal(nslookup(D, 'g3', 'WEB.harrobia.eus').lerroak.at(-1), 'Helbidea: 192.168.1.20');
+assert.match(nslookup(D, 'g3', 'ez.dago').lerroak[0], /NXDOMAIN/);
+D.loturak = D.loturak.filter(l => l.b !== 'g9');
+assert.match(nslookup(D, 'g3', 'web.harrobia.eus').lerroak[0], /Ezin da DNS zerbitzarira iritsi/);
+assert.equal(garbitu(JSON.parse(JSON.stringify(D))).gailuak[0].k.dhcp, 'bai'); // survives save/load
+console.log('dhcp/dns ok');

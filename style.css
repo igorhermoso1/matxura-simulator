@@ -151,10 +151,10 @@ pre { white-space: pre-wrap; }
 
 /* ---------- Page header, number tiles, layout ---------- */
 .orri-goiburua { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; margin: 0 0 1.5rem;
-  padding: 2rem 2.25rem; border: 1px solid var(--navy); border-radius: var(--r-l); background: var(--white); }
+  padding: 1.1rem 1.75rem; border: 1px solid var(--navy); border-radius: var(--r-l); background: var(--white); }
 .orri-goiburua > div { min-width: 0; flex: 1 1 420px; }
-.orri-goiburua h1 { margin: .5rem 0 .4rem; font-size: clamp(2rem, 4.2vw, 3.75rem); line-height: 1; }
-.orri-goiburua p { margin: 0; color: var(--muted); max-width: 70ch; }
+.orri-goiburua h1 { margin: .35rem 0 .3rem; font-size: clamp(1.8rem, 3.4vw, 3rem); line-height: 1; }
+.orri-goiburua p { margin: 0; color: var(--muted); max-width: 75ch; text-align: justify; hyphens: auto; text-wrap: pretty; line-height: 1.45; }
 .orri-goiburua .ataria { display: inline-block; padding: .1rem .7rem; border: 1px solid var(--navy); border-radius: 99px; background: var(--sky);
   color: var(--navy); font-size: .78rem; font-weight: 500; }
 .orri-goiburua b { color: var(--navy); }
@@ -441,12 +441,12 @@ body:has(main > .kargatzen) .kargatzen { color: var(--white); }
 @media (prefers-reduced-motion: reduce) { #atzealdea video { display: none; } }
 
 /* Scroll-barrak: Harrobia koloreak; tiradera = kubo gorria (Chromium/Edge/Safari). Firefoxek ez du irudirik onartzen: koloreak bakarrik. */
-::-webkit-scrollbar { width: 24px; height: 24px; }
-::-webkit-scrollbar-track { background: linear-gradient(90deg, transparent 10px, var(--sky) 10px 14px, transparent 14px), var(--sky-2); }
-::-webkit-scrollbar-thumb { min-height: 48px; border-radius: 0;
-  background: url(irudiak/kuboa-scroll.png) center / 22px no-repeat, linear-gradient(90deg, transparent 8px, var(--navy) 8px 16px, transparent 16px); }
-::-webkit-scrollbar-thumb:horizontal { background: url(irudiak/kuboa-scroll.png) center / 22px no-repeat, linear-gradient(transparent 8px, var(--navy) 8px 16px, transparent 16px); }
-::-webkit-scrollbar-thumb:hover { background-size: 24px, auto; }
+::-webkit-scrollbar { width: 26px; height: 26px; }
+/* rail = the whole track (where you can go); handle = only the red cube, centred on the real thumb position */
+::-webkit-scrollbar-track { background: linear-gradient(90deg, transparent 11px, var(--navy) 11px 15px, transparent 15px), var(--sky-2); }
+::-webkit-scrollbar-track:horizontal { background: linear-gradient(transparent 11px, var(--navy) 11px 15px, transparent 15px), var(--sky-2); }
+::-webkit-scrollbar-thumb { min-height: 26px; min-width: 26px; background: url(irudiak/kuboa-scroll.png) center / 24px no-repeat; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-size: 26px; }
 ::-webkit-scrollbar-corner { background: var(--sky-2); }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--red) var(--sky-2); } }
 
@@ -521,13 +521,13 @@ h1 .anim { width: 1.1em; height: 1.1em; vertical-align: -.1em; }
 /* Pixel icons on navy-filled controls: a 1-px white "sticker" outline keeps their navy parts from vanishing into the background. */
 :is(button.nagusia, button[aria-pressed="true"], nav button[aria-current="page"], .nota) :is(img.ik, .anim) {
   filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
-#tailerra { display: flex; flex-direction: column; gap: .5rem; }
-#tailerra:fullscreen { background: var(--sky-2); padding: 1rem; justify-content: center; }
-#tailerra:fullscreen .tailer-markoa { max-height: none; flex: 1; }
-.tailer-markoa { overflow: auto; max-height: 78vh; border: 1px solid var(--navy); border-radius: var(--r); background: var(--sky-2); }
-#tailerra canvas { display: block; width: 100%; height: auto; touch-action: manipulation; }
+#tailerra { display: flex; flex-direction: column; gap: .5rem; width: min(96vw, 1500px); margin-inline: calc(50% - min(48vw, 750px)); }
+#tailerra:fullscreen { background: var(--sky-2); padding: 1rem; justify-content: center; width: auto; margin: 0; }
+#tailerra:fullscreen canvas { max-height: calc(100vh - 4rem); width: auto; max-width: 100%; margin: auto; }
+#tailerra canvas { display: block; width: 100%; height: auto; touch-action: none; border: 1px solid var(--navy); border-radius: var(--r); }
 .tailer-tresnak { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
 .tailer-tresnak button { padding: .3rem .75rem; }
+.tailer-tresnak small { color: var(--muted, #4a5878); margin-left: .5rem; }
 .tailer-tresnak output { min-width: 4.5ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--navy); }
 .tailer-tresnak [data-osoa] { margin-left: auto; }
 
@@ -539,3 +539,18 @@ h1 .anim { width: 1.1em; height: 1.1em; vertical-align: -.1em; }
 .tailer-kideak button.pasata { box-shadow: inset 4px 0 0 var(--red); }
 .tailer-kideak small { display: block; font-weight: 400; max-width: 22ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tailer-kideak .aurpegia { width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--sky-2) no-repeat; background-size: 128px auto; background-position: 0 -4px; image-rendering: pixelated; border: 1px solid var(--navy); }
+html { overflow-x: clip; } /* the full-width workshop viewer must not cause a sideways scroll */
+.nestro-txipa { display: inline-block; margin: .25rem 0 0 .4rem; padding: .1rem .55rem; border-radius: 99px; background: #2B1E52; color: #fff; font-size: .8rem; font-weight: 600; }
+/* Badges (lorpenak): earned in colour, the rest greyed */
+.intsigniak { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .5rem; }
+.intsigniak li { display: flex; gap: .6rem; align-items: center; padding: .5rem .7rem; border: 1px solid var(--line, #c9d6ea); border-radius: var(--r); background: var(--white); }
+.intsigniak li:not(.lortua) { filter: grayscale(1); opacity: .5; }
+.intsigniak li.lortua { border-color: var(--navy); box-shadow: 3px 3px 0 var(--sky); }
+.intsigniak img.ik { width: 2rem; height: 2rem; }
+.intsigniak span { display: flex; flex-direction: column; line-height: 1.2; }
+.intsigniak small { color: var(--muted); }
+.legenda ul { margin: .5rem 0 0; padding-left: 1.2rem; line-height: 1.55; }
+/* Nav icons hop on hover (the send icon plays its own pixel strip instead) */
+@keyframes ik-salto { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px) rotate(-6deg); } 70% { transform: translateY(1px); } }
+#nab button:hover img.ik, #nab button:focus-visible img.ik { animation: ik-salto .45s steps(4) 1; }
+@media (prefers-reduced-motion: reduce) { #nab button img.ik { animation: none !important; } }

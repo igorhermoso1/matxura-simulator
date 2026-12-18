@@ -61,7 +61,7 @@ export function erantzun(testua, rola) {
 }
 
 /** Mounts the floating cube helper. opts: { rola, joan(fitxa), gida() } */
-export function laguntzailea({ rola, joan, gida }) {
+export function laguntzailea({ rola, joan, gida, erronka }) { // erronka: { izena, ireki } = the daily surprise challenge
   document.querySelector('.kubo-laguntza')?.remove();
   const nireak = FAQ.filter(f => !f.r || f.r.includes(rola));
   const proposamenak = nireak.slice(0, 6);
@@ -91,6 +91,10 @@ export function laguntzailea({ rola, joan, gida }) {
     leihoa.hidden = !leihoa.hidden;
     if (!leihoa.hidden) {
       if (!mezuak.childElementCount) gehitu(`Kaixo! 👋 Ni naiz Harrobiako kuboa. Zertan lagun zaitzaket?`, 'kubo');
+      if (erronka && localStorage.getItem('erronka') !== new Date().toDateString()) {
+        localStorage.setItem('erronka', new Date().toDateString());
+        gehitu(`🎲 <b>Eguneko erronka:</b> ${esc(erronka.izena)}. Diagnostikoa 2 minututan? <button data-erronka>Onartu erronka</button>`, 'kubo');
+      }
       kubo.className = 'kuboa kolorea';
       div.querySelector('input').focus();
     }
@@ -101,6 +105,7 @@ export function laguntzailea({ rola, joan, gida }) {
     if ('itxi' in b.dataset) leihoa.hidden = true;
     if (b.dataset.faq) { const f = FAQ[+b.dataset.faq]; gehitu(esc(f.izena), 'ni'); erantzunEman(f); }
     if (b.dataset.joan) joan(b.dataset.joan);
+    if ('erronka' in b.dataset) { leihoa.hidden = true; erronka.ireki(); }
   };
   div.querySelector('form').onsubmit = ev => {
     ev.preventDefault();
