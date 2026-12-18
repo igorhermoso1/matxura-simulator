@@ -463,6 +463,10 @@ body:has(main > .kargatzen) .kargatzen { color: var(--white); }
 /* Pixel-art icons (irudiak/ikonoak): same size as the text around them. */
 .ik { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; image-rendering: pixelated; object-fit: contain; }
 nav button .ik { margin-right: .35rem; }
+nav .soinu-btn { padding: .4rem .5rem; }
+nav .soinu-btn .ik { margin: 0; width: 1.2em; height: 1.2em; }
+nav .soinu-btn[aria-pressed="false"] { opacity: .45; }
+nav .soinu-btn[aria-pressed="false"] .uhinak { display: none; }
 .ikonoa .ik { width: 1.6rem; height: 1.6rem; vertical-align: 0; }
 .tresna-ikonoa .ik { width: 2.6rem; height: 2.6rem; vertical-align: 0; }
 .aurpegia .ik { width: 1.6rem; height: 1.6rem; }

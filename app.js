@@ -26,6 +26,48 @@ const ik = n => `<img class="ik" src="irudiak/ikonoak/${n}.png" alt="">`;
 // Every emoji the app shows (views, tools, toasts, customer data) becomes its pixel-art icon, in one place.
 // Unknown emoji stay as text; a missing PNG puts the emoji back. Inside <option> (no images allowed) the emoji is dropped.
 // Lobby avatars (code names; inside the app each one carries the student's name). Sheet: irudiak/avatarrak/jokoa/<id>.png, idle cell at 0 0.
+// ---------- Sound: the user's own files. Muted by default: 25 PCs beeping in one classroom is unbearable. ----------
+const SOINUAK = { klik: 'sounds/click_1.mp3', ping: 'sounds/ping_1.mp3', ondo: 'sounds/ping_3.mp3', irakaslea: 'sounds/ping_2.mp3',
+  mugitu: 'sounds/mover-eliminar.mp3', nestro: 'sounds/sonido_suspender_entrega.mp3' };
+const MUSIKA = ['music/Arcade Balkan Dance.mp3', 'music/Arcade Balkan.mp3', 'music/Brass and Chip Clash.mp3'];
+let audioCtx; const bufferrak = {};
+async function soinua(n) {
+  if (localStorage.soinua !== 'bai') return;
+  audioCtx ??= new AudioContext();
+  const t = audioCtx.currentTime, g = audioCtx.createGain();
+  g.connect(audioCtx.destination);
+  if (n === 'errorea') { // no file for failures: a short falling buzz
+    const o = audioCtx.createOscillator(); o.type = 'square';
+    o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + .25);
+    g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + .3);
+    o.connect(g); o.start(t); o.stop(t + .3); return;
+  }
+  bufferrak[n] ??= fetch(encodeURI(SOINUAK[n])).then(x => x.arrayBuffer()).then(x => audioCtx.decodeAudioData(x)).then(b => {
+    const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .01) i++;
+    return [b, i / b.sampleRate]; // skip the file's leading silence so a click feels instant
+  });
+  const [b, hasi] = await bufferrak[n], src = audioCtx.createBufferSource();
+  g.gain.value = n === 'klik' ? 1.6 : .7; // click_1.mp3 is ~20 dB quieter than the rest
+  src.buffer = b; src.connect(g); src.start(0, hasi);
+}
+// Music: a shuffled playlist (the tracks are 3–4 min songs, not seamless loops), streamed, never preloaded.
+const musika = Object.assign(new Audio(), { volume: .3, preload: 'none' });
+let pista = Math.floor(Math.random() * MUSIKA.length);
+musika.onended = () => { pista = (pista + 1) % MUSIKA.length; musika.src = encodeURI(MUSIKA[pista]); musika.play().catch(() => {}); };
+function musikaJo() {
+  if (localStorage.musika !== 'bai') return musika.pause();
+  if (!musika.src) musika.src = encodeURI(MUSIKA[pista]);
+  musika.play().catch(() => {}); // browsers block audio until the first click: retried on pointerdown below
+}
+document.addEventListener('pointerdown', musikaJo, { once: true });
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) soinua(b.classList.contains('arriskua') ? 'mugitu' : 'klik'); }, true);
+document.addEventListener('ping', e => soinua(!e.detail.ok ? 'errorea' : e.detail.bidea ? 'ping' : 'ondo')); // sarea.js fires it for ping and for the check
+document.addEventListener('drop', () => soinua('mugitu'));
+const SOINU_IK = '<svg class="ik" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3z" fill="currentColor"/><path class="uhinak" d="M5 2h1v1H5zM5 5h1v1H5zM6 3h1v2H6z" fill="currentColor"/></svg>';
+const MUSIKA_IK = '<svg class="ik" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 0h5v2H4v4H3zM7 2h1v3H7zM0 5h4v3H0zM5 4h3v3H5z" fill="currentColor"/></svg>';
+const soinuBotoiak = () => `<button class="soinu-btn" data-soinua="soinua" title="Soinu-efektuak" aria-pressed="${localStorage.soinua === 'bai'}">${SOINU_IK}</button>`
+  + `<button class="soinu-btn" data-soinua="musika" title="Musika" aria-pressed="${localStorage.musika === 'bai'}">${MUSIKA_IK}</button>`;
+
 const IRAKASLEAK = ['igor', 'jonathan']; // teacher avatars that visit the lobby as random events
 const AVATARRAK = ['ander', 'jon', 'seguradis', 'sharko', 'aloren', 'arugun', 'toochy', 'bahamonte', 'claudieta', 'basadez'];
 const EMOJI_IK = {'📨': 'bidali', '🧰': 'tresnak', '🖥': 'pc', '💻': 'laptop', '🛠': 'k-hardware', '🔍': 'egiaztatu', '🔎': 'egiaztatu', '❔': 'gida', '💡': 'gida', '📎': 'atxiki', '⏳': 'denbora', '⌛': 'denbora', '🏆': 'sailkapena', '📥': 'inportatu', '⬆': 'inportatu', '📂': 'inportatu', '➕': 'gehitu', '🗑': 'ezabatu', '🧹': 'ezabatu', '🆕': 'berria', '🔒': 'blokeatuta', '⛔': 'blokeatuta', '📤': 'entregak', '💾': 'gorde', '⚙': 'aukerak', '👥': 'kideak', '🏢': 'enpresa', '🔴': 'l-larria', '🟠': 'l-altua', '🟡': 'l-altua', '🔵': 'l-normala', '⚪': 'l-baxua', '🌐': 'k-sareak', '🏫': 'gela', '🏗': 'fisikoa', '📐': 'fisikoa', '🗺': 'fisikoa', '🔌': 'kableatu', '✅': 'ondo', '👋': 'agurra', '⬇': 'deskargatu', '📋': 'matxurak', '👍': 'k3', '😐': 'k2', '😬': 'k1', '💀': 'k1', '💰': 'faktura', '🗄': 'server', '🖨': 'printer', '📱': 'smartphone', '📺': 'tv', '📷': 'argazkia', '☎': 'iptv', '🔀': 'switch', '🛡': 'firewall', '📡': 'ap', '📶': 'ap_unifi', '☁': 'cloud', '🧑': 'kidea', '👨': 'kidea', '👩': 'kidea', '🧓': 'kidea', '👴': 'kidea', '🎨': 'kidea', '🛋': 'kidea', '🤖': 'kidea', '☕': 'kidea', '🎙': 'kidea', '🧪': 'kidea', '🎚': 'kidea', '🥽': 'kidea', '🎮': 'kidea', '❌': 'okerra', '⚠': 'abisua', '🔑': 'giltza', '✏': 'editatu', '👉': 'hurrengoa', '🔁': 'berriz', '⚖': 'ebaluatu', '🏠': 'etxea', '📚': 'liburutegia', '🏭': 'fabrika', '📊': 'estatistika', '🤔': 'zalantza', '👇': 'behera', '🔐': 'blokeatuta', '🚫': 'blokeatuta', '⚰': 'k1', '🌡': 'tenperatura', '🐢': 'motela', '🐌': 'motela', '🌀': 'begizta', '📧': 'posta'};
@@ -153,9 +195,14 @@ async function hasi() {
     irakaslea: [['Entregak', entregak], ['Matxurak', matxurak], ['🧰 Tresnak', tresnak]],
   }[ni.rola];
   $('#nab').innerHTML = fitxak.map(([t], i) => `<button data-i="${i}">${ik(FITXA_IK[t])}${t.replace(/^[^\p{L}]+/u, '')}</button>`).join('') +
-    `<button id="gida-btn" title="Urratsez urratseko gida">${ik('gida')} Gida</button><span class="ni">${esc(ni.izena)}</span><button id="irten">Irten</button>`;
+    `<button id="gida-btn" title="Urratsez urratseko gida">${ik('gida')} Gida</button>${soinuBotoiak()}<span class="ni">${esc(ni.izena)}</span><button id="irten">Irten</button>`;
   $('#nab').querySelectorAll('[data-i]').forEach(b => b.onclick = () => fitxak[b.dataset.i][1]());
   $('#gida-btn').onclick = () => gida(0);
+  $('#nab').querySelectorAll('[data-soinua]').forEach(b => b.onclick = () => {
+    const k = b.dataset.soinua, bai = localStorage[k] !== 'bai';
+    localStorage[k] = bai ? 'bai' : 'ez'; b.setAttribute('aria-pressed', bai);
+    if (k === 'musika') musikaJo(); else soinua('klik');
+  });
   $('#irten').onclick = async () => { await sb.auth.signOut(); location.reload(); };
   await fitxak[0][1]();
   if (ni.rola === 'taldea') sb.from('enpresak').select('izena').maybeSingle().then(({ data }) => mezua(`👋 Kaixo, ${data?.izena ?? ni.izena}! Ongi etorri berriro.`, true));
@@ -505,6 +552,7 @@ async function esleipena(id) {
         ok(await BUCKET.upload(`${karpeta}/${Date.now()}-${fi.name.replace(/[^\w.-]/g, '_')}`, fi));
       }
       ok(await sb.from('esleipenak').update({ ibilbidea: f.ibilbidea.value, estekak: f.estekak.value, egoera: ekintza }).eq('id', e.id));
+      if (ekintza === 'entregatua') soinua('ondo');
       mezua(ekintza === 'entregatua' ? '📤 Entregatuta! Irakasleak ebaluatu arte alda dezakezue.' : `💾 Gordeta${igotzeko.length ? ` (${igotzeko.length} fitxategi)` : ''}`, true);
       await esleipena(e.id);
     });

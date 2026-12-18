@@ -109,3 +109,124 @@ Guarda como **`g5-dekorazioa.png`**.
 
 ## Cuando termines
 Guarda los PNG en `irudiak/lobby/` con esos nombres y dime **«objetos listos»**. Yo los mido, recorto cada objeto, lo escalo por su huella (una baldosa = 64 px de ancho) y monto el lobby.
+
+---
+
+# GUÍA PASO A PASO (qué abrir, qué copiar, qué pegar, qué guardar)
+Sigue los pasos en orden. Cada bloque **«Si falla»** dice qué hacer si algo sale mal. No hace falta saber de dibujo: tú copias y pegas, y yo mido y corrijo.
+
+## Antes de empezar (una sola vez)
+1. Abre `irudiak/lobby/` y `irudiak/avatarrak/` en el Explorador de archivos, para tenerlos a mano.
+2. Abre ChatGPT en el navegador con tu cuenta (Plus, o la que tenga generación de imágenes).
+3. Ten este fichero abierto (en la app, botón Files → `irudiak/lobby/PROMPT.md`) para copiar los bloques.
+
+> **Regla de oro:** **una conversación nueva para cada hoja o personaje.** Si una conversación es larga, ChatGPT empieza a «olvidar» el estilo y cambia los dibujos.
+> **Cómo copiar un bloque:** selecciona todo el texto que hay entre las tres comillas ``` (sin las comillas) y Ctrl+C.
+
+**Si falla (al empezar):**
+- *«Has alcanzado el límite de imágenes»*: espera a la hora que indica y sigue en **la misma conversación**; no se pierde nada.
+- *No sale la opción de generar imágenes*: en el cuadro de texto, pulsa «+» → «Crear imagen», o empieza tu mensaje con «Create an image:».
+
+## Parte A · Objetos del lobby (5 conversaciones)
+
+### A1 · Hoja G1, la que fija el estilo de todas
+1. **Conversación nueva** en ChatGPT.
+2. Adjunta `irudiak/lobby/iso-erreferentzia.png`: arrástrala al cuadro de texto o usa el clip 📎.
+3. Copia el **PROMPT MAESTRO DE OBJETOS** (arriba) y pégalo.
+4. **En el mismo mensaje**, debajo, deja una línea en blanco y pega el bloque de la **Hoja G1**.
+5. Envía y espera a que termine (1–2 minutos).
+6. Pasa el ratón por la imagen → botón de descarga ⬇ → guárdala en `irudiak/lobby/` con el nombre **`g1-lanpostuak.png`**.
+7. **Para aquí y dime «G1 listo».** Mido el ángulo y la escala antes de seguir: si G1 está bien, las demás saldrán bien porque se copian de ella; si está mal, corregirlo ahora ahorra rehacer 4 hojas.
+
+**Si falla (A1):**
+| Qué ves | Qué escribir en la misma conversación |
+|---|---|
+| Fondo blanco o a cuadros | `The background must be truly transparent (alpha 0), not white and not a checkerboard.` |
+| La pantalla del ordenador se ve de frente | `The monitor must be seen FROM BEHIND: we only see its back, the screen faces away from the viewer.` |
+| El ángulo no encaja con las baldosas | `The isometric angle is wrong. Match the 2:1 floor grid of the reference exactly: floor edges go 2 pixels across for 1 pixel down.` |
+| Los objetos se tocan o se cortan | `Leave empty transparent space around each object; they must not touch each other or the cell borders.` |
+| Salen 3 o 5 objetos, o etiquetas con texto | `Exactly 4 objects in a 2×2 grid, no text, no labels.` |
+| Pinta borroso o con degradados | `True pixel art only: hard pixels, no blur, no gradients, no anti-aliasing.` |
+| El fichero descargado es `.webp` en lugar de `.png` | Guárdalo igual y dímelo: lo convierto yo. **No** lo abras con Paint para cambiarlo, porque Paint borra la transparencia. |
+
+### A2 a A5 · Hojas G2, G3, G4 y G5 (una conversación cada una)
+Repite esto **4 veces**, una por hoja:
+1. **Conversación nueva.**
+2. Adjunta **dos** imágenes: `iso-erreferentzia.png` **y** tu `g1-lanpostuak.png`.
+3. Pega el **PROMPT MAESTRO DE OBJETOS** y, debajo, el bloque de la hoja (G2, G3, G4 o G5).
+4. Envía, descarga y guarda en `irudiak/lobby/` con su nombre:
+   - G2 → **`g2-mahai-bereziak.png`**
+   - G3 → **`g3-aisia.png`**
+   - G4 → **`g4-atsedena.png`**
+   - G5 → **`g5-dekorazioa.png`**
+
+**Si falla (A2–A5):**
+- Si cambia el estilo respecto a G1: `Copy the exact style, outline thickness, pixel size and palette of the attached sheet G1.`
+- **Hojas con 2 fotogramas** (rack en G2, TV en G3): si los dos dibujos no son idénticos salvo las luces, escribe `Objects 3 and 4 must be pixel-identical except for the LEDs / the glow.`.
+- **Objetos de pared** (G5): si salen de frente y no inclinados como la pared, escribe `Wall objects must be flat on the LEFT back wall, drawn as parallelograms slanted like that wall in 2:1 isometric.`.
+- Todos los errores de la tabla de A1 se arreglan con las mismas frases.
+
+### A6 · Avísame
+Cuando estén las 5, dime **«objetos listos»**. Yo:
+1. recorto y mido cada objeto (ángulo, tamaño, transparencia);
+2. lo escalo a su huella (una baldosa = 64 px de ancho);
+3. te digo si alguno hay que repetirlo y con qué frase.
+
+## Parte B · Profesores y Nestro (3 conversaciones; las instrucciones están en `irudiak/avatarrak/PROMPT.md`)
+Cada personaje lleva **4 mensajes en la misma conversación**. Después de cada mensaje, guarda la imagen antes de enviar el siguiente.
+
+### B1 · Igor
+1. **Conversación nueva.**
+2. **Mensaje 1:**
+   - adjunta `irudiak/avatarrak/irakasleak/igor referencia.png` **y** `irudiak/avatarrak/ander-norabideak.png`;
+   - pega el **PROMPT MAESTRO** de personajes (el de `avatarrak/PROMPT.md`, no el de objetos) y, debajo, el bloque **`igor` · mensaje 1**;
+   - guarda la imagen como `irudiak/avatarrak/igor-ref.png`.
+3. **Mensaje 2:**
+   - adjunta `igor-ref.png`;
+   - pega el **Mensaje 2** de Ander, cambiando las dos veces que dice `Ander` por `Igor`;
+   - guarda como `igor-norabideak.png`.
+4. **Mensaje 3:**
+   - adjunta `igor-norabideak.png`;
+   - pega el **Mensaje 3** de Ander (con `Igor`);
+   - guarda como `igor-oinez.png`.
+5. **Mensaje 4:**
+   - adjunta `igor-norabideak.png`;
+   - pega el **Mensaje 4 de los profesores**;
+   - guarda como `igor-ekintzak.png`.
+
+**Si falla (B1):**
+- Si sigue saliendo la capa naranja: `Remove the orange cape completely. No cape, no cloak.`
+- Si ChatGPT se niega por ser una persona real: `This is me, the teacher, and I consent; it is a cartoon avatar for my own classroom game.`
+- Si los tatuajes salen de colores: `Tattoos only in black, grey and red.`
+
+### B2 · Jonathan
+Los mismos 4 pasos que Igor, en una **conversación nueva**:
+- en el mensaje 1 adjunta solo `ander-norabideak.png` y pega el bloque **`jonathan` · mensaje 1**;
+- guarda como `jonathan-ref.png`, `jonathan-norabideak.png`, `jonathan-oinez.png` y `jonathan-ekintzak.png`.
+
+**Si falla (B2):**
+- Si dibuja el logo real de una banda o pone letras: `Original badge only: yellow circle, red ring, simple black cat silhouette, no letters.`
+- Si las canas salen en todo el pelo: `Only the temples above the ears are grey; the rest of the hair is black.`
+- Si las zapatillas no salen rosas: `Pink canvas high-top sneakers with white rubber toe caps.`
+
+### B3 · Nestro
+Los mismos 4 pasos, en una **conversación nueva**:
+- en el mensaje 1 adjunta `ander-norabideak.png` y pega **`nestro` · mensaje 1**;
+- en el mensaje 4 usa el **Mensaje 4 de Nestro**;
+- guarda como `nestro-ref.png`, `nestro-norabideak.png`, `nestro-oinez.png` y `nestro-ekintzak.png`.
+
+**Si falla (B3):**
+- Si se parece demasiado a un personaje conocido (mismo traje, marcas en la cara): `Make it an original design: no face markings, keep the navy coat with red lining.`
+- Si añade humo o efectos: `No smoke, no effects, only the character.`
+
+### B4 · Avísame
+Dime **«avatares listos»**. Los mido, ejecuto `normalizatu.py` y quedan listos para los eventos.
+
+## Errores generales (en cualquier paso)
+| Problema | Solución |
+|---|---|
+| La imagen sale cortada o con otra proporción | Pide `Show the full sheet, nothing cropped.` |
+| ChatGPT contesta con texto y no dibuja | Escribe `Please generate the image now.` |
+| La conversación ya es larga y empieza a cambiar el estilo | Abre una nueva, adjunta la última imagen buena y pega otra vez el prompt maestro y el mensaje |
+| Has guardado con otro nombre | Renómbralo en el Explorador (clic derecho → Cambiar nombre). Las mayúsculas, los espacios y los guiones bajos (`_`) cuentan: usa exactamente el nombre de esta guía |
+| No sabes si ha quedado bien | Guárdala igual: yo la mido y te digo qué repetir |
