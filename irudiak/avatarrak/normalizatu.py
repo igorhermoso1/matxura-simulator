@@ -4,7 +4,7 @@ import sys, glob, os, numpy as np
 from PIL import Image
 D, OUT = sys.argv[1], sys.argv[2]
 CW, CH, BASE = 64, 112, 108          # cell size and feet baseline (y)
-TARGET = {'jon': 86, 'toochy': 88, 'aloren': 90, 'claudieta': 92, 'basadez': 100, 'arugun': 100, 'sharko': 104}  # standing px; default 96
+TARGET = {'jon': 86, 'toochy': 88, 'aloren': 90, 'claudieta': 92, 'basadez': 100, 'arugun': 100, 'sharko': 104, 'igor': 98, 'jonathan': 108, 'nestro': 92}  # standing px; default 96
 GRID = {'norabideak': (2, 1), 'oinez': (4, 2), 'ekintzak': (4, 1)}
 
 def cuts(occ, n):

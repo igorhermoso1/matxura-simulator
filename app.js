@@ -26,6 +26,7 @@ const ik = n => `<img class="ik" src="irudiak/ikonoak/${n}.png" alt="">`;
 // Every emoji the app shows (views, tools, toasts, customer data) becomes its pixel-art icon, in one place.
 // Unknown emoji stay as text; a missing PNG puts the emoji back. Inside <option> (no images allowed) the emoji is dropped.
 // Lobby avatars (code names; inside the app each one carries the student's name). Sheet: irudiak/avatarrak/jokoa/<id>.png, idle cell at 0 0.
+const IRAKASLEAK = ['igor', 'jonathan']; // teacher avatars that visit the lobby as random events
 const AVATARRAK = ['ander', 'jon', 'seguradis', 'sharko', 'aloren', 'arugun', 'toochy', 'bahamonte', 'claudieta', 'basadez'];
 const EMOJI_IK = {'📨': 'bidali', '🧰': 'tresnak', '🖥': 'pc', '💻': 'laptop', '🛠': 'k-hardware', '🔍': 'egiaztatu', '🔎': 'egiaztatu', '❔': 'gida', '💡': 'gida', '📎': 'atxiki', '⏳': 'denbora', '⌛': 'denbora', '🏆': 'sailkapena', '📥': 'inportatu', '⬆': 'inportatu', '📂': 'inportatu', '➕': 'gehitu', '🗑': 'ezabatu', '🧹': 'ezabatu', '🆕': 'berria', '🔒': 'blokeatuta', '⛔': 'blokeatuta', '📤': 'entregak', '💾': 'gorde', '⚙': 'aukerak', '👥': 'kideak', '🏢': 'enpresa', '🔴': 'l-larria', '🟠': 'l-altua', '🟡': 'l-altua', '🔵': 'l-normala', '⚪': 'l-baxua', '🌐': 'k-sareak', '🏫': 'gela', '🏗': 'fisikoa', '📐': 'fisikoa', '🗺': 'fisikoa', '🔌': 'kableatu', '✅': 'ondo', '👋': 'agurra', '⬇': 'deskargatu', '📋': 'matxurak', '👍': 'k3', '😐': 'k2', '😬': 'k1', '💀': 'k1', '💰': 'faktura', '🗄': 'server', '🖨': 'printer', '📱': 'smartphone', '📺': 'tv', '📷': 'argazkia', '☎': 'iptv', '🔀': 'switch', '🛡': 'firewall', '📡': 'ap', '📶': 'ap_unifi', '☁': 'cloud', '🧑': 'kidea', '👨': 'kidea', '👩': 'kidea', '🧓': 'kidea', '👴': 'kidea', '🎨': 'kidea', '🛋': 'kidea', '🤖': 'kidea', '☕': 'kidea', '🎙': 'kidea', '🧪': 'kidea', '🎚': 'kidea', '🥽': 'kidea', '🎮': 'kidea', '❌': 'okerra', '⚠': 'abisua', '🔑': 'giltza', '✏': 'editatu', '👉': 'hurrengoa', '🔁': 'berriz', '⚖': 'ebaluatu', '🏠': 'etxea', '📚': 'liburutegia', '🏭': 'fabrika', '📊': 'estatistika', '🤔': 'zalantza', '👇': 'behera', '🔐': 'blokeatuta', '🚫': 'blokeatuta', '⚰': 'k1', '🌡': 'tenperatura', '🐢': 'motela', '🐌': 'motela', '🌀': 'begizta', '📧': 'posta'};
 const EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/u;
@@ -67,10 +68,15 @@ function epea(e) {
   const m = muga(e);
   if (!m) return '';
   if (e.entrega_data) return garaiz(e) ? `<span class="epea ondo">${ik('denbora')} Garaiz entregatua · bonusa +${e.matxurak.bonusa}</span>` : '<span class="epea pasata">⌛ Berandu entregatua</span>';
+  return epeaFalta(m, e.matxurak.bonusa);
+}
+// Time left before the deadline; data-muga lets the ticker below refresh it without reloading the view.
+function epeaFalta(m, bonusa) {
   const min = Math.round((m - Date.now()) / 60000);
   return min <= 0 ? '<span class="epea pasata">⌛ Epea pasata: bonusik ez</span>'
-    : `<span class="epea${min < 1440 ? ' laster' : ''}">${min < 1440 ? an('denbora') : ik('denbora')} ${min >= 1440 ? `${Math.floor(min / 1440)} egun ` : ''}${Math.floor(min % 1440 / 60)} h ${min % 60} min · garaiz: +${e.matxurak.bonusa}</span>`;
+    : `<span class="epea${min < 1440 ? ' laster' : ''}" data-muga="${+m}" data-bonusa="${bonusa}">${min < 1440 ? an('denbora') : ik('denbora')} ${min >= 1440 ? `${Math.floor(min / 1440)} egun ` : ''}${Math.floor(min % 1440 / 60)} h ${min % 60} min · garaiz: +${bonusa}</span>`;
 }
+setInterval(() => document.querySelectorAll('.epea[data-muga]').forEach(el => { el.outerHTML = epeaFalta(+el.dataset.muga, el.dataset.bonusa); }), 30000);
 // Timeline of one assignment: every step with its date (dates are set by the database trigger).
 const denbora = e => `<ol class="denbora">${[['esleitua', e.esleipen_data], ['lanean', e.lanean_data], ['entregatua', e.entrega_data], ['ebaluatua', e.ebaluazio_data]]
   .map(([s, d], i) => `<li class="${d ? 'eginda' : ''}${s === e.egoera ? ' orain' : ''}"><b>${i + 1}. ${EGOERA[s]}</b><small>${data(d)}</small></li>`).join('')}</ol>`;
@@ -554,12 +560,14 @@ async function bezeroa(argi) {
 // ---------- Irakaslea ----------
 async function entregak(argi) {
   const n = ++bista; fitxaAktiboa('Entregak');
-  const [zer, sailk, ezarp] = await Promise.all([
+  const [zer, sailk, ezarp, esaldiakEzarp] = await Promise.all([
     sb.from('esleipenak').select('id, egoera, nota, kalitatea, iruzkina, esleipen_data, lanean_data, entrega_data, ebaluazio_data, matxurak(id, izenburua, epea_orduak, bonusa), profilak(izena)')
       .order('entrega_data', { ascending: false, nullsFirst: false }).order('id').then(ok),
     sb.rpc('sailkapena').then(ok),
-    sb.from('ezarpenak').select('balioa').eq('gakoa', 'sailkapena').maybeSingle().then(ok)]);
+    sb.from('ezarpenak').select('balioa').eq('gakoa', 'sailkapena').maybeSingle().then(ok),
+    sb.from('ezarpenak').select('balioa').eq('gakoa', 'irakasle_esaldiak').maybeSingle().then(ok)]);
   if (n !== bista) return;
+  const esaldiak = esaldiakEzarp?.balioa ?? {};
   const zuzentzeko = zer.filter(e => e.egoera === 'entregatua').length;
   const notak = zer.filter(e => e.nota != null).map(e => +e.nota);
   await pantaila('<i class="hasiera" hidden></i>' + goiburua('Entregak', zuzentzeko ? `${ik('inportatu')} <b>${zuzentzeko}</b> entrega zuzentzeko. Sakatu lerro bat irekitzeko.` : 'Ez dago zuzentzeko entregarik. Sakatu lerro bat irekitzeko.',
@@ -570,7 +578,11 @@ async function entregak(argi) {
     <table><tr><th>Taldea</th><th>Matxura</th><th>Egoera</th><th>Entregatua</th><th>Nota</th><th>Kalitatea</th></tr>
     ${zer.map(e => `<tr data-id="${e.id}" class="klik"><td>${esc(e.profilak.izena)}</td><td>${esc(e.matxurak.id)} · ${esc(e.matxurak.izenburua)}</td>
       <td>${egoera(e.egoera)}</td><td>${data(e.entrega_data)}${garaiz(e) ? ' ' + ik('denbora') : ''}</td><td>${e.nota ?? ''}</td><td>${aurpegia(e.kalitatea)}</td></tr>`).join('')}</table>` + sailkapenTaula(sailk)
-    : hutsik(`Oraindik ez dago esleipenik. Joan <button data-joan="Matxurak">Matxurak</button> fitxara eta esleitu matxura bat talde bati.`)));
+    : hutsik(`Oraindik ez dago esleipenik. Joan <button data-joan="Matxurak">Matxurak</button> fitxara eta esleitu matxura bat talde bati.`))
+    + `<details class="txartela"><summary>${ik('editatu')} Lobbyko esaldiak (irakasleen bisitak)</summary>
+      <form id="esaldiak"><p class="laguntza">Irakasleen avatarrak noizean behin taldeen gelan agertzen dira eta hemengo esaldi bat esaten dute, zoriz. Esaldi bat lerro bakoitzeko (gehienez 40, 120 karaktere).</p>
+      ${IRAKASLEAK.map(i => `<label>${i[0].toUpperCase() + i.slice(1)} <textarea name="${i}" rows="5" placeholder="Zer moduz doa matxura?\nGogoratu epea!\nDokumentatu dena, mesedez.">${esc((esaldiak[i] ?? []).join('\n'))}</textarea></label>`).join('')}
+      <button class="nagusia">${ik('gorde')} Gorde esaldiak</button></form></details>`);
   app.querySelectorAll('[data-id]').forEach(r => r.onclick = () => esleipena(r.dataset.id));
   app.querySelector('[data-joan]')?.addEventListener('click', () => matxurak());
   app.querySelector('[data-csv]').onclick = () => deskargatu(notakCsv(zer), `notak-${new Date().toISOString().slice(0, 10)}.csv`);
@@ -578,6 +590,11 @@ async function entregak(argi) {
     ok(await sb.from('ezarpenak').upsert({ gakoa: 'sailkapena', balioa: ev.target.checked }));
     mezua(ev.target.checked ? '🏆 Taldeek sailkapena ikusten dute orain' : '🏆 Sailkapena ezkutatuta taldeentzat', true);
   });
+  app.querySelector('#esaldiak').onsubmit = ev => {
+    ev.preventDefault();
+    const balioa = Object.fromEntries(IRAKASLEAK.map(i => [i, ev.target[i].value.split('\n').map(x => x.trim().slice(0, 120)).filter(Boolean).slice(0, 40)]));
+    lanean(ev.target, async () => { ok(await sb.from('ezarpenak').upsert({ gakoa: 'irakasle_esaldiak', balioa })); mezua('💾 Esaldiak gordeta', true); });
+  };
   nabarmendu(argi && `tr[data-id="${argi}"]`);
 }
 // CSV for Excel in Spanish/Basque locale: «;» separator, decimal comma, BOM so accents survive.

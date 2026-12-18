@@ -273,3 +273,76 @@ New character "Basadez", a very fit and muscular guy, cool attitude, big promine
 - Clothes: tight white tank top #FFFFFF, shadow #C8CDD6; black joggers #22252B with a red side stripe #E8183A; red sneakers #E8183A.
 Draw ONE image: Basadez standing, idle, facing down-right (front 3/4 view), in a 64×96 px cell, upscaled ×4. Transparent background.
 ```
+
+---
+
+# Personajes de evento: profesores y Nestro (18-12-2026)
+No se eligen como avatar: **aparecen solos** en la sala de cada grupo como eventos aleatorios. Llevan el mismo estilo y los mismos 4 mensajes que los alumnos, pero su mensaje 4 cambia: en lugar de teclear, comer, consola y aura, necesitan **gestos para hablar** con un bocadillo de cómic.
+
+| Clave | Quién | Altura | Hojas |
+|---|---|---|---|
+| `igor` | Profesor Igor | 98 px | `igor-ref`, `igor-norabideak`, `igor-oinez`, `igor-ekintzak` |
+| `jonathan` | Profesor Jonathan | 108 px | `jonathan-ref`, `jonathan-norabideak`, `jonathan-oinez`, `jonathan-ekintzak` |
+| `nestro` | Nestro (evento sin decidir) | 92 px | `nestro-ref`, `nestro-norabideak`, `nestro-oinez`, `nestro-ekintzak` |
+
+La nube de teletransporte de Nestro **no se pide a ChatGPT**: se dibuja por código (humo índigo pixelado de 6 fotogramas), así encaja seguro con cualquier fondo.
+
+**Mensaje 4 de los profesores** (sustituye al de los alumnos; adjunta `<clave>-norabideak.png`):
+```
+Same character, exact same design and scale as the attached sheet.
+Sheet of 4 columns × 1 row of 64×96 px cells, upscaled ×4, all facing down-right, all STANDING:
+1 talking and explaining with one open hand raised ·
+2 pointing forward with the index finger ·
+3 thumbs up with a big smile ·
+4 waving goodbye with one hand.
+IMPORTANT: the head must be exactly the same size as in the attached reference. Transparent background, no text, no speech bubble.
+```
+
+### `igor` · mensaje 1 (adjunta `irakasleak/igor referencia.png` **y** `ander-norabideak.png`)
+```
+The first attached image shows a real teacher, Igor, drawn in another style; the second shows "Ander", a character of OUR game. Redraw Igor in EXACTLY Ander's art style, outline, pixel size, head size and camera angle.
+Keep Igor's look from the first image but REMOVE THE ORANGE CAPE completely.
+- Strong and muscular adult man, broad chest, short stubble beard.
+- Hair: very dark brown, almost black #2A1E17, highlight #4A3426, short on the sides with a high quiff (tupé) on top.
+- Skin: #E8B48E, shadow #C98F6A.
+- T-shirt: dark navy #1B2340, shadow #11172B.
+- Cargo shorts: khaki #C8B48A, shadow #A08C64, with side pockets.
+- One forearm fully tattooed and one lower leg fully tattooed, in Japanese tattoo style (koi, waves, flowers) using ONLY black #14213D, grey #8A8F99 and red #E8183A.
+- Sneakers: navy #003082 with white soles.
+Draw ONE image: Igor standing, idle, facing down-right (front 3/4 view), in a 64×96 px cell, upscaled ×4. Transparent background.
+```
+
+### `jonathan` · mensaje 1 (adjunta `ander-norabideak.png`)
+```
+The attached sheet shows "Ander", a character of OUR game: copy his exact art style, outline, pixel size, head size and camera angle, but NOT his design.
+New character "Jonathan", an adult teacher. Tall (about 12 px taller than Ander) and big-built, broad shoulders, a square jaw and a calm friendly face.
+- Hair: short black #1A1A1F, with grey temples #A7ABB3 (only the sides above the ears are grey).
+- Skin: #EEC4A2, shadow #D19E7C.
+- T-shirt: black #1E1E24, shadow #121216, with a round rock-band style badge on the chest: a yellow #F2C94C circle with a red #E8183A ring and a simple black cat silhouette inside (an original design, no letters).
+- Jeans: blue #3C5A8A, shadow #2A4166.
+- Shoes: pink #F7A8C4 canvas high-top sneakers with white #FFFFFF rubber toe caps and white soles.
+Draw ONE image: Jonathan standing, idle, facing down-right (front 3/4 view), in a 64×96 px cell, upscaled ×4. Transparent background.
+```
+
+### `nestro` · mensaje 1 (adjunta `ander-norabideak.png`)
+```
+The attached sheet shows "Ander", a character of OUR game: copy his exact art style, outline, pixel size, head size and camera angle, but NOT his design.
+New character "Nestro", a friendly acrobatic blue imp, mysterious but kind. Slim and agile, slightly crouched posture, about 4 px shorter than Ander.
+- Skin: deep indigo blue #3A3F9E, shadow #2A2D78. Pointed ears, glowing yellow eyes #F2C94C, a wide toothy grin.
+- Hair: short curly black #15131C.
+- A long thin tail ending in a spade/arrow tip, same blue as the skin.
+- Hands with three thick fingers, bare feet with two big toes.
+- Clothes: dark navy long coat #1B2340 with a red #E8183A inner lining, black trousers.
+Draw ONE image: Nestro standing, idle, facing down-right (front 3/4 view), in a 64×96 px cell, upscaled ×4. Transparent background.
+```
+**Mensaje 4 de Nestro:**
+```
+Same Nestro, exact same design and scale.
+Sheet of 4 columns × 1 row of 64×96 px cells, upscaled ×4, all facing down-right:
+1 crouching low on both feet and one hand, tail curled ·
+2 talking with a mischievous grin and one hand raised ·
+3 bowing theatrically ·
+4 STANDING upright and waving.
+IMPORTANT: same head size as the reference. Transparent background, no text, no smoke.
+```
+Mensajes 2 y 3 (direcciones y caminar): los mismos que los de Ander, cambiando el nombre.

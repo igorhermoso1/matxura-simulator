@@ -200,4 +200,9 @@ await huts(t1, `update kideak set avatarra='<script>' where id=$1`, [ane.id]);
 await gisa(t1, `insert into kideak (izena) values ('Avatarrik gabe')`);              // several members may have none yet
 await gisa(t1, `insert into kideak (izena) values ('Hau ere ez')`);
 
+// Lobby teacher phrases live in ezarpenak: the teacher writes them, groups only read them.
+await gisa(ira, `insert into ezarpenak values ('irakasle_esaldiak', '{"igor":["Kaixo!"]}')`);
+await gisa(t1, `update ezarpenak set balioa = '{"igor":["hack"]}' where gakoa = 'irakasle_esaldiak'`); // RLS: 0 rows touched
+assert.equal((await gisa(t1, `select balioa from ezarpenak where gakoa = 'irakasle_esaldiak'`))[0].balioa.igor[0], 'Kaixo!');
+
 console.log('RLS ok');
