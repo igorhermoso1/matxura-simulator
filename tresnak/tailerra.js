@@ -20,11 +20,12 @@ const ALTZARIAK = [
   { s: 'aulki-altua', i: 1, j: 6, seat: 1, sit: [22, 11] }, { s: 'aulki-altua', i: 1, j: 7, seat: 1, sit: [22, 11] },
   { s: 'puf', i: 1, j: 9, seat: 2, sit: [0, -2] }, { s: 'puf', i: 3, j: 9, seat: 2, sit: [0, -2] }, { s: 'apalategia', i: 0, j: 11 },
   { s: 'alfonbra', i: 8, j: 6, fi: 2, fj: 2, lau: 1 },
+  { s: 'lanpara', i: 14, j: 6 }, { s: 'inprimagailua', i: 4, j: 0 }, { s: 'ur-iturria', i: 0, j: 9 }, // sheet G6
   { s: 'sofa', i: 15, j: 6, fj: 2, seat: 2, toki: 'sofa', sit: [2, 0] }, { s: 'tb-a', anim: ['tb-a', 'tb-b'], i: 17, j: 6, fj: 2 },
   ...[0, 1, 2, 3, 4].flatMap(k => [{ s: 'mahaia', piztuta: 1, i: 3 + 3 * k, j: 11, fj: 2, mahaia: k },
     { s: 'aulkia', i: 2 + 3 * k, j: 12, seat: 0, toki: 'mahaia', mahaia: k }]),
 ].map(o => ({ fi: 1, fj: 1, ...o }));
-const HORMAKOAK = [{ s: 'taula', horma: 'L', at: 3, h0: 34, taula: 1 }, { s: 'atea', horma: 'R', at: 9.5, h0: 0 }];
+const HORMAKOAK = [{ s: 'erlojua', horma: 'L', at: 12.5, h0: 62, erlojua: 1 }, { s: 'taula', horma: 'L', at: 3, h0: 34, taula: 1 }, { s: 'atea', horma: 'R', at: 9.5, h0: 0 }];
 const ATEA = [9, 0];
 const IZENAK = [...new Set([...ALTZARIAK.flatMap(o => o.anim ?? [o.s]), 'mahaia-itzalita', ...HORMAKOAK.map(o => o.s)])];
 
@@ -346,7 +347,11 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
     if (hautatua) { const hartuta = okupatuta(); // where your avatar can sit: free seat tiles outlined in sky blue
       for (const e of ESERLEKUAK) if (!hartuta.has(e) || hautatua.eserlekua === e) erronboa(e.i, e.j, 'rgba(0,48,130,.55)', 'rgba(152,216,232,.35)'); }
     if (klik && klik.arte > orain) erronboa(klik.i, klik.j, '#E8183A', `rgba(232,24,58,${.35 * (klik.arte - orain) / 900})`);
-    for (const o of HORMAKOAK) { const b = hormakoaBox(o); if (b) irudia(o.s, b[0], b[1], o.horma === 'R'); }
+    for (const o of HORMAKOAK) { const b = hormakoaBox(o); if (!b) continue; irudia(o.s, b[0], b[1], o.horma === 'R');
+      if (o.erlojua) { const d = new Date(), h = (d.getHours() % 12 + d.getMinutes() / 60) * Math.PI / 6, m = d.getMinutes() * Math.PI / 30; // real time, drawn in the wall plane
+        ctx.save(); ctx.translate(b[0] + b[2] * .56, b[1] + b[3] * .5); ctx.transform(1, -.5, 0, 1, 0, 0); ctx.strokeStyle = '#003082'; ctx.lineCap = 'round';
+        for (const [a, l, w] of [[h, 8, 2.5], [m, 12, 1.5]]) { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a) * l * .8, -Math.cos(a) * l); ctx.stroke(); }
+        ctx.restore(); } }
     if (ALFONBRA) { altzariaMarraztu(ALFONBRA, t); const [x, y] = P(ALFONBRA.i + 1, ALFONBRA.j + 1);
       ctx.fillStyle = `rgba(152,216,232,${.12 + .1 * Math.sin(t / 500)})`; ctx.beginPath(); ctx.ellipse(x, y, 56, 26, 0, 0, 7); ctx.fill(); }
     const gauzak = [...ALTZARIAK.filter(o => !o.lau).map(o => ({ k: o.i + o.fi / 2 + o.j + o.fj / 2, f: () => altzariaMarraztu(o, t) })),
@@ -354,7 +359,7 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
         ? p.eserlekua.o.i + p.eserlekua.o.fi / 2 + p.eserlekua.o.j + p.eserlekua.o.fj / 2 + .01 : p.i + p.j + 1, f: () => pertsonaMarraztu(p, t) }))];
     gauzak.sort((a, b) => a.k - b.k).forEach(g => g.f());
     if (argia() !== 'eguna') { ctx.fillStyle = argia() === 'gaua' ? 'rgba(10,20,60,.28)' : 'rgba(120,60,20,.10)'; ctx.fillRect(0, 0, CW, CH);
-      for (const o of ALTZARIAK.filter(o => o.s === 'mahaia' && o.mahaia !== undefined || o.s === 'tb-a')) { const [x, y] = P(o.i + o.fi / 2, o.j + o.fj / 2);
+      for (const o of ALTZARIAK.filter(o => o.s === 'mahaia' && o.mahaia !== undefined || o.s === 'tb-a' || o.s === 'lanpara')) { const [x, y0] = P(o.i + o.fi / 2, o.j + o.fj / 2), y = o.s === 'lanpara' ? y0 - 50 : y0;
         const g = ctx.createRadialGradient(x, y - 30, 2, x, y - 30, 46); g.addColorStop(0, 'rgba(255,240,180,.35)'); g.addColorStop(1, 'rgba(255,240,180,0)');
         ctx.fillStyle = g; ctx.fillRect(x - 46, y - 76, 92, 92); } }
     if (prestigioa >= 600 && ALFONBRA) { const [x, y] = P(ALFONBRA.i + 1, ALFONBRA.j + 1); ctx.fillStyle = `rgba(245,183,0,${.15 + .1 * Math.sin(t / 400)})`; ctx.beginPath(); ctx.ellipse(x, y, 62, 30, 0, 0, 7); ctx.fill(); }

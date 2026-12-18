@@ -1,7 +1,7 @@
 # Cuts the ChatGPT furniture sheets (2x2 objects each) into one game sprite per object:
 # same scale within a sheet, alpha 0/255, stray specks removed, limited palette.
-# Usage (from irudiak/lobby): python moztu.py   ->  writes jokoa/<name>.png
-import os, numpy as np
+# Usage (from irudiak/lobby): python moztu.py [sheet ...]   ->  writes jokoa/<name>.png
+import os, sys, numpy as np
 from collections import deque
 from PIL import Image
 
@@ -13,6 +13,7 @@ SHEETS = {
     'g3-aisia':          (['sofa', 'tb-a', 'tb-b', 'alfonbra'], 0, 100),
     'g4-atsedena':       (['hozkailua', 'sukaldea', 'aulki-altua', 'puf'], 1, 96),
     'g5-dekorazioa':     (['taula', 'atea', 'landarea', 'apalategia'], 3, 58),
+    'g6-giroa':          (['lanpara', 'inprimagailua', 'ur-iturria', 'erlojua'], 2, 40),
 }
 
 def cuts(occ, n):
@@ -61,6 +62,7 @@ def sprite(c, s):
 
 os.makedirs('jokoa', exist_ok=True)
 for sheet, (names, ref, width) in SHEETS.items():
+    if sys.argv[1:] and sheet not in sys.argv[1:]: continue  # python moztu.py g6-giroa -> only that sheet
     cs = cells(Image.open(f'{sheet}.png').convert('RGBA'))
     x0, _, x1, _ = bbox(cs[ref]); s = width / (x1 - x0)
     for name, c in zip(names, cs):
