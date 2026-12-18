@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head><meta charset="utf-8"><title>Tailerra · proba</title>
+<style>body { margin: 0; padding: 1rem; background: #F7FBFD; font-family: system-ui; } .tailerra-canvas { width: 100%; max-width: 1088px; display: block; border: 1px solid #003082; border-radius: 8px; }</style>
+</head>
+<body>
+<!-- Local test bench for tresnak/tailerra.js with made-up members: python -m http.server from the repo root, open /proba/tailerra.html -->
+<div id="t"></div>
+<script type="module">
+import { tailerra } from '../tresnak/tailerra.js';
+const kideak = [
+  { id: 1, izena: 'Mikel', avatarra: 'ander', lana: { toki: 'sare', testua: 'KAT-070 · Gozotegiko sarea', larria: 'gaur' } },
+  { id: 2, izena: 'Ane', avatarra: 'aloren', lana: { toki: 'tailer', testua: 'KAT-037 · PC muntaia' } },
+  { id: 3, izena: 'Jon', avatarra: 'jon', lana: { toki: 'mahaia', testua: 'KAT-002 · Windows motel', larria: 'pasata' } },
+  { id: 4, izena: 'Uxue', avatarra: 'toochy', lana: { toki: 'sofa', testua: 'Ebaluazioaren zain' } },
+  { id: 5, izena: 'Iker', avatarra: 'sharko', lana: null },
+  { id: 6, izena: 'Leire', avatarra: 'claudieta', lana: { toki: 'mahaia', testua: 'KAT-010 · BitLocker' } },
+];
+window.T = await tailerra(document.getElementById('t'), {
+  datuak: async () => ({ kideak, esaldiak: { ander: ['Zer moduz doa matxura?', 'Gogoratu epea!'] } }),
+  onTaula: () => alert('taula'), irakasleak: ['ander'], soinua: n => console.log('soinua', n),
+});
+</script>
+</body>
+</html>

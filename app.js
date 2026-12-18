@@ -96,7 +96,7 @@ emojiak(document.body);
 // Animated icons: 6-frame strips (irudiak/ikonoak/anim-*.png). kl: 'beti' loops, 'hiru' plays 3 times, 'gainean' plays on button hover.
 const an = (n, kl = 'beti') => `<span class="anim ${kl}" style="background-image:url(irudiak/ikonoak/anim-${n}.png)" aria-hidden="true"></span>`;
 const IKONOA = { hardware: ik('k-hardware'), 'so-instalazioa': ik('k-so'), 'active-directory': ik('k-ad'), 'bitlocker-zifratzea': ik('k-bitlocker'), malware: ik('k-malware'), sareak: ik('k-sareak'), 'diagrama-logikoa': ik('k-diagrama') };
-const FITXA_IK = { 'Gure matxurak': 'mahaia', '📨 Matxura bidali': 'bidali', '🧰 Tresnak': 'tresnak', Entregak: 'entregak', Matxurak: 'matxurak' };
+const FITXA_IK = { 'Gure matxurak': 'mahaia', Tailerra: 'gela', '📨 Matxura bidali': 'bidali', '🧰 Tresnak': 'tresnak', Entregak: 'entregak', Matxurak: 'matxurak' };
 const ATARIA = { taldea: 'Taldearen ataria', irakaslea: 'Irakaslearen ataria', bezeroa: 'Bezeroaren ataria' };
 // Page header shared by every view: portal, title, one line of help, optional actions.
 const goiburua = (izenburua, azalpena = '', ekintzak = '') => `<header class="orri-goiburua"><div>
@@ -191,7 +191,7 @@ async function hasi() {
   // Teacher accounts are created with a shared password: the first login asks for an own one (flag kept in the user's metadata).
   if (ni.rola === 'irakaslea' && !session.user.user_metadata?.pasahitza_aldatua) return pasahitzaAldatu();
   fitxak = {
-    taldea: [['Gure matxurak', taldearenak], ['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
+    taldea: [['Gure matxurak', taldearenak], ['Tailerra', tailerraFitxa], ['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
     bezeroa: [['📨 Matxura bidali', bezeroa], ['🧰 Tresnak', tresnak]],
     irakaslea: [['Entregak', entregak], ['Matxurak', matxurak], ['🧰 Tresnak', tresnak]],
   }[ni.rola];
@@ -295,6 +295,47 @@ async function gida(i) {
     else gida(i + +b.dataset.g);
   });
   if (!d.open) d.show();
+}
+
+// ---------- Taldea: the workshop (isometric lobby, tresnak/tailerra.js) ----------
+// Where each member's avatar goes: the tool of their open matxura picks the table; waiting for a grade = sofa.
+function kidearenLana(k, zer) {
+  const nireak = zer.filter(e => e.arduraduna === k.id);
+  const irekiak = nireak.filter(e => ['esleitua', 'lanean'].includes(e.egoera)).sort((a, b) => mugaMs(a) - mugaMs(b));
+  if (irekiak.length) {
+    const e = irekiak[0], tr = new Set(irekiak.flatMap(x => tresnakMatxuran(x.matxurak))), falta = mugaMs(e) - Date.now();
+    return { toki: tr.has(0) ? 'sare' : tr.has(1) ? 'tailer' : 'mahaia', testua: `${e.matxura_id} · ${e.matxurak.izenburua}`,
+      larria: falta < 0 ? 'pasata' : falta < 864e5 ? 'gaur' : null };
+  }
+  const zain = nireak.find(e => e.egoera === 'entregatua');
+  return zain ? { toki: 'sofa', testua: `${zain.matxura_id}: ebaluazioaren zain` } : null;
+}
+async function tailerraFitxa() {
+  const n = ++bista; fitxaAktiboa('Tailerra');
+  await pantaila(goiburua('Tailerra', 'Zuen avatarrak, bakoitza bere matxuraren lekuan. Sakatu avatar bat eta gero lurra edo altzari bat: hara joango da, eta 45 s barru bere lanera itzuliko da. Sakatu iragarki-taula epeak ikusteko.')
+    + '<div id="tailerra"></div><p class="laguntza" id="avatarrik-gabe"></p>');
+  if (n !== bista) return;
+  let zer = [], kideak = [];
+  const datuak = async () => {
+    [zer, kideak] = await Promise.all([sb.from('esleipenak').select('*, matxurak(*)').then(ok), sb.from('kideak').select('*').order('id').then(ok)]);
+    const esaldiak = (await sb.from('ezarpenak').select('balioa').eq('gakoa', 'irakasle_esaldiak').maybeSingle().then(ok))?.balioa ?? {};
+    const gabe = kideak.filter(k => !k.avatarra).map(k => esc(k.izena));
+    const oharra = $('#avatarrik-gabe');
+    if (oharra) oharra.innerHTML = gabe.length ? `Avatarrik gabe: ${gabe.join(', ')}. Aukeratu bat «Gure matxurak» → Taldekideak atalean.` : '';
+    return { kideak: kideak.map(k => ({ ...k, lana: kidearenLana(k, zer) })), esaldiak };
+  };
+  const { tailerra } = await import(`./tresnak/tailerra.js${V}`);
+  if (n === bista) await tailerra($('#tailerra'), { datuak, soinua, onTaula: () => taulaLeihoa(zer, kideak) });
+}
+// The notice board: every unfinished matxura, nearest deadline first, with who has it.
+function taulaLeihoa(zer, kideak) {
+  const d = $('#leihoa'), zain = zer.filter(e => e.egoera !== 'ebaluatua').sort((a, b) => mugaMs(a) - mugaMs(b));
+  d.innerHTML = `<header><h2>${ik('egutegia')} Iragarki-taula</h2><button data-x aria-label="Itxi">✕</button></header>
+    ${zain.length ? `<table><thead><tr><th>Matxura</th><th>Arduraduna</th><th>Egoera</th><th>Epea</th></tr></thead><tbody>${zain.map(e => `<tr>
+      <td><b>${esc(e.matxura_id)}</b> ${esc(e.matxurak.izenburua)}</td><td>${esc(kideak.find(k => k.id === e.arduraduna)?.izena ?? '—')}</td>
+      <td>${egoera(e.egoera)}</td><td>${epea(e) || '—'}</td></tr>`).join('')}</tbody></table>` : '<p>Ez dago matxurarik zain. Lan bikaina!</p>'}`;
+  d.querySelector('[data-x]').onclick = () => d.close();
+  if (!d.open) d.showModal();
 }
 
 // ---------- Taldea: the group's help desk ----------

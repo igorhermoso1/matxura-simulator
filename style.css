@@ -515,3 +515,8 @@ h1 .anim { width: 1.1em; height: 1.1em; vertical-align: -.1em; }
 .epea.laster { color: var(--red-txt); font-weight: 500; }
 /* The waving hand sticks to «Kaixo,» at the start of the title, so it can never wrap alone onto another line. */
 .agurra { white-space: nowrap; }
+
+/* Pixel icons on navy-filled controls: a 1-px white "sticker" outline keeps their navy parts from vanishing into the background. */
+:is(button.nagusia, button[aria-pressed="true"], nav button[aria-current="page"], .nota) :is(img.ik, .anim) {
+  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+#tailerra canvas { display: block; width: 100%; height: auto; border: 1px solid var(--navy); border-radius: var(--r); background: var(--sky-2); touch-action: manipulation; }
