@@ -189,6 +189,34 @@ async function lanean(el, fn) {
   el.classList.add('lanean');
   try { await fn(); } catch (e) { console.error(e); } finally { kontrolak.forEach(k => k.disabled = false); el.classList.remove('lanean'); }
 }
+// PIN dialog (migrazioa-07). With `kideak` it also asks WHO (members that have a PIN). Resolves { kidea, pin } or null.
+// berria: asks the new PIN twice (setting or changing it).
+function pinEskatu(izenburua, { kideak = null, berria = false } = {}) {
+  const d = $('#leihoa');
+  d.innerHTML = `<header><h2>${ik('giltza')} ${esc(izenburua)}</h2><button type="button" data-x aria-label="Itxi">✕</button></header>
+    <form class="pin-form">${kideak ? `<label>Nor zara? <select name="kidea" required>${kideak.map(k => `<option value="${k.id}">${esc(k.izena)}</option>`).join('')}</select></label>` : ''}
+      <label>PINa (4 zenbaki) <input name="pin" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" required autocomplete="off"></label>
+      ${berria ? '<label>Errepikatu PINa <input name="pin2" type="password" inputmode="numeric" pattern="\\d{4}" maxlength="4" required autocomplete="off"></label>' : ''}
+      <button class="nagusia">${ik('ondo')} Ados</button></form>`;
+  return new Promise(res => {
+    const f = d.querySelector('form'), itxi = v => { d.close(); res(v); };
+    d.querySelector('[data-x]').onclick = () => itxi(null);
+    d.onclose = () => res(null);
+    f.onsubmit = ev => { ev.preventDefault();
+      if (berria && f.pin.value !== f.pin2.value) return mezua('PINak ez datoz bat.');
+      itxi({ kidea: f.kidea ? +f.kidea.value : null, pin: f.pin.value }); };
+    if (!d.open) d.showModal(); f.querySelector('select, input').focus();
+  });
+}
+// The RPCs of migrazioa-07 return an error text (or null): turn it into the usual error path.
+const pinOk = r => { const e = ok(r); if (e) { mezua('🔒 ' + e); throw new Error(e); } };
+// A member with a PIN changes only through kidea_aldatu(); without a PIN, directly (as before).
+async function kideAldatu(k, aldaketak, pinDute, kendu = false) {
+  if (!pinDute.has(k.id)) return ok(await (kendu ? sb.from('kideak').delete() : sb.from('kideak').update(aldaketak)).eq('id', k.id));
+  const s = await pinEskatu(`${k.izena}: PINa`);
+  if (!s) throw new Error('ezeztatuta');
+  pinOk(await sb.rpc('kidea_aldatu', { p_kidea: k.id, p_pin: s.pin, p_aldaketak: aldaketak, p_kendu: kendu }));
+}
 // After a refresh, show the user which row their action changed.
 function nabarmendu(sel) {
   const el = sel && app.querySelector(sel);
@@ -338,7 +366,7 @@ function kidearenLana(k, zer) {
 async function tailerraFitxa() {
   const n = ++bista; fitxaAktiboa('Tailerra');
   await pantaila(goiburua('Tailerra', 'Zuen avatarrak, bakoitza bere matxuraren lekuan. Sakatu avatar bat eta gero lurra edo altzari bat hara eramateko. Xehetasunak «Legenda» atalean.')
-    + '<div id="tailerra"></div><ul class="tailer-kideak" id="tailer-kideak"></ul><p class="laguntza" id="avatarrik-gabe"></p>'
+    + '<div id="tailerra"></div><p class="ni-kidea"><span id="ni-kidea"></span> <button data-nor></button></p><ul class="tailer-kideak" id="tailer-kideak"></ul><p class="laguntza" id="avatarrik-gabe"></p>'
     + `<details class="txartela legenda" ${localStorage.getItem('tailer-legenda') ? '' : 'open'}><summary>${ik('gida')} Legenda</summary><ul>
       <li><b>Mahaiak</b>: matxura bat «Lanean» duenak bere ordenagailuan idazten du.</li>
       <li><b>Sare-mahaia eta racka</b>: sare-simulagailua irekitzen dute. <b>Tailer-mahaia</b>: PC muntaia.</li>
@@ -346,15 +374,16 @@ async function tailerraFitxa() {
       <li><b>Sofa eta telebista</b>: ebaluazioaren zain. <b>Hozkailua / makina</b>: askaria. <b>Alfonbra</b>: aura farmeatu.</li>
       <li><b>!</b> horia: epea 24 h baino gutxiagoan; gorria: epea pasata. Bunbuiloak: entregak eta notak.</li>
       <li><b>Nestro</b>: noizean behin agertzen da. Irakasleak askatzen badu, benetako oztopoa dakar (−12 h edo baldintza berri bat).</li>
+      <li><b>Zure avatarra</b>: sakatu «Nor zara?» eta idatzi zure PINa; ordenagailu horretatik zure avatarra bakarrik mugi dezakezu.</li>
       <li><b>Kamera</b>: gurpila = zooma · erdiko edo eskuineko botoia sakatuta = mugitu. Gelakideen mugimenduak zuzenean ikusten dira.</li></ul></details>`);
   app.querySelector('.legenda').ontoggle = () => localStorage.setItem('tailer-legenda', '1');
   if (n !== bista) return;
   let zer = [], kideak = [];
   const datuak = async () => {
     [zer, kideak] = await Promise.all([sb.from('esleipenak').select('*, matxurak(*)').then(ok), sb.from('kideak').select('*').order('id').then(ok)]);
-    const [ez, enp] = await Promise.all([sb.from('ezarpenak').select('balioa').eq('gakoa', 'irakasle_esaldiak').maybeSingle().then(ok),
+    const [ez, enp] = await Promise.all([sb.from('irakasle_esaldiak').select('avatarra, esaldiak').then(ok),
       sb.from('enpresak').select('izena').maybeSingle().then(ok)]);
-    const esaldiak = ez?.balioa ?? {};
+    const esaldiak = Object.fromEntries(ez.map(x => [x.avatarra, x.esaldiak]));
     const gabe = kideak.filter(k => !k.avatarra).map(k => esc(k.izena));
     const oharra = $('#avatarrik-gabe');
     if (oharra) oharra.innerHTML = !kideak.length ? 'Tailerra hutsik dago: gehitu kideak eta aukeratu bakoitzaren avatarra «Gure matxurak» → Taldekideak atalean.'
@@ -376,12 +405,29 @@ async function tailerraFitxa() {
   if (n !== bista) return;
   // Realtime: a teammate's move (broadcast) and any change to our assignments (RLS keeps other groups' rows out).
   const kanala = sb.channel('tailerra-' + ni.id);
-  const t = await tailerra($('#tailerra'), { datuak, soinua, onTaula: () => taulaLeihoa(zer, kideak), onTresna: i => tresnak(i),
+  // «Who are you?»: a member unlocks this PC with their PIN; from then on only their avatar moves from here.
+  // shortcut: the unlocked member lives in localStorage (moves are not stored, only shown); check the PIN per move if moves ever count.
+  const giltza = 'ni-kidea-' + ni.id;
+  const nireKidea = () => { const id = +localStorage.getItem(giltza); return kideak.some(k => k.id === id) ? id : null; };
+  const norErakutsi = () => { const k = kideak.find(k => k.id === nireKidea());
+    $('#ni-kidea').innerHTML = k ? `${ik('kidea')} Ordenagailu honetan: <b>${esc(k.izena)}</b>. Zure avatarra bakarrik mugi dezakezu.` : `${ik('giltza')} Zure avatarra mugitzeko, esan nor zaren (zure PINarekin).`;
+    $('[data-nor]').textContent = k ? 'Ez naiz ni' : 'Nor zara?'; };
+  const norZara = async () => {
+    if (nireKidea()) { localStorage.removeItem(giltza); return norErakutsi(); }
+    const pinak = new Set(ok(await sb.rpc('pinak_ditu')).map(Number)), aukerak = kideak.filter(k => pinak.has(k.id));
+    if (!aukerak.length) return mezua('Lehenengo, jarri PIN bat zure kideari: «Gure matxurak» → Taldekideak → PINa jarri.');
+    const s = await pinEskatu('Nor zara?', { kideak: aukerak });
+    if (!s) return;
+    try { pinOk(await sb.rpc('pin_egiaztatu', { p_kidea: s.kidea, p_pin: s.pin })); } catch { return; }
+    localStorage.setItem(giltza, s.kidea); norErakutsi(); t.hautatu(s.kidea); mezua(`👋 Kaixo, ${kideak.find(k => k.id === s.kidea).izena}!`, true);
+  };
+  const t = await tailerra($('#tailerra'), { datuak, soinua, onTaula: () => taulaLeihoa(zer, kideak), onTresna: i => tresnak(i), nirea: nireKidea, onNorZara: norZara,
     onLorpenak: () => lorpenLeihoa(zer), onMugitu: (id, m) => kanala.send({ type: 'broadcast', event: 'mugitu', payload: { id, m } }) });
   kanala.on('broadcast', { event: 'mugitu' }, ({ payload }) => t.mugitu(payload.id, payload.m))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'esleipenak' }, () => t.freskatu()).subscribe();
   const garbitu = setInterval(() => { if (!$('#tailerra')) { clearInterval(garbitu); sb.removeChannel(kanala); } }, 5e3);
   $('#tailer-kideak').onclick = e => { const b = e.target.closest('[data-kide]'); if (b) t.hautatu(b.dataset.kide); };
+  norErakutsi(); $('[data-nor]').onclick = norZara;
 }
 function lorpenLeihoa(zer) {
   const d = $('#leihoa');
@@ -413,6 +459,7 @@ async function taldearenak() {
     sb.rpc('sailkapena').then(ok), // empty unless the teacher turned the ranking on
     sb.from('kideak').select('*').order('id').then(ok),
     sb.from('enpresak').select('*').maybeSingle().then(ok)]);
+  const pinDute = new Set(ok(await sb.rpc('pinak_ditu')).map(Number));
   const bideak = [...kideak.map(k => k.argazkia), enpresa?.logoa].filter(Boolean);
   const url = Object.fromEntries(bideak.length ? ok(await BUCKET.createSignedUrls(bideak, 3600)).map(s => [s.path, s.signedUrl]) : []);
   if (n !== bista) return;
@@ -454,7 +501,8 @@ async function taldearenak() {
       <label>Avatarra <select data-avatarra="${k.id}"><option value="">— aukeratu gabe</option>${AVATARRAK.map(a => `<option value="${a}" ${a === k.avatarra ? 'selected' : ''} ${a !== k.avatarra && kideak.some(x => x.avatarra === a) ? 'disabled' : ''}>${a[0].toUpperCase() + a.slice(1)}</option>`).join('')}</select></label>
       <strong>${esc(k.izena)}</strong>${k.kargua ? `<em>${esc(k.kargua)}</em>` : ''}<small>${esc(k.deskribapena)}</small>
       <small class="kide-matxurak">🛠️ ${zer.filter(e => e.arduraduna === k.id && e.egoera !== 'ebaluatua').length} matxura irekita</small>
-      <button data-kide-kendu="${k.id}" class="arriskua">Kendu</button></div>`).join('')}
+      <span class="kide-botoiak"><button data-pin="${k.id}" title="${pinDute.has(k.id) ? 'PINa aldatu' : 'Kide honen ekintzak PIN batekin babestu'}">${ik('giltza')} ${pinDute.has(k.id) ? 'PINa aldatu' : 'PINa jarri'}</button>
+      <button data-kide-kendu="${k.id}" class="arriskua">Kendu</button></span>${pinDute.has(k.id) ? '' : '<small class="pin-falta">Ez du PINik: edonork alda dezake.</small>'}</div>`).join('')}
       <form id="kidea" class="txartela" style="view-transition-name:kide-berria"><label>Izena <input name="izena" required maxlength="60"></label>
         <label>Kargua <input name="kargua" maxlength="60" placeholder="Sare-arduraduna, bozeramailea…"></label>
         <label>Bestelakoak <textarea name="deskribapena" rows="2" maxlength="500" placeholder="Indarguneak, interesak…"></textarea></label>
@@ -538,18 +586,26 @@ async function taldearenak() {
     });
   };
   app.querySelectorAll('[data-argazkia]').forEach(i => i.onchange = () => i.files[0] &&
-    lanean(i.closest('.kidea'), async () => { await argazkiaIgo(kideak.find(x => String(x.id) === i.dataset.argazkia), i.files[0]); await taldearenak(); }));
+    lanean(i.closest('.kidea'), async () => { try { await argazkiaIgo(kideak.find(x => String(x.id) === i.dataset.argazkia), i.files[0], pinDute); } finally { await taldearenak(); } }));
   // The unique index (migrazioa-05) is the real guard; disabled options only spare a round trip.
   app.querySelectorAll('[data-avatarra]').forEach(s => s.onchange = () => lanean(s.closest('.kidea'), async () => {
-    try { ok(await sb.from('kideak').update({ avatarra: s.value || null }).eq('id', s.dataset.avatarra)); }
+    try { await kideAldatu(kideak.find(x => String(x.id) === s.dataset.avatarra), { avatarra: s.value || null }, pinDute); }
     finally { await taldearenak(); } // on a rejected pick the select goes back to the saved value
   }));
   app.querySelectorAll('[data-kide-kendu]').forEach(b => b.onclick = () => {
     const k = kideak.find(x => String(x.id) === b.dataset.kideKendu);
     if (confirm(`${k.izena} taldetik kendu? Bere matxurak arduradunik gabe geratuko dira.`)) lanean(b.parentElement, async () => {
-      ok(await sb.from('kideak').delete().eq('id', k.id));
+      await kideAldatu(k, {}, pinDute, true);
       if (k.argazkia) await BUCKET.remove([k.argazkia]);
       await taldearenak();
+    });
+  });
+  app.querySelectorAll('[data-pin]').forEach(b => b.onclick = async () => {
+    const k = kideak.find(x => String(x.id) === b.dataset.pin), zaharra = pinDute.has(k.id) ? await pinEskatu(`${k.izena}: PIN zaharra`) : { pin: null };
+    const berria = zaharra && await pinEskatu(`${k.izena}: PIN berria`, { berria: true });
+    if (berria) lanean(b.parentElement, async () => {
+      pinOk(await sb.rpc('pin_jarri', { p_kidea: k.id, p_pin: berria.pin, p_zaharra: zaharra.pin }));
+      mezua(`🔑 ${k.izena}: PINa gordeta. Ez esan inori!`, true); await taldearenak();
     });
   });
   app.querySelector('[data-tresnak]')?.addEventListener('click', () => tresnak());
@@ -563,10 +619,10 @@ async function irudiTxikitu(fitx, max, karratua = false) {
   c.getContext('2d').drawImage(i, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return new Promise(r => c.toBlob(r, 'image/webp', .85));
 }
-async function argazkiaIgo(k, fitx) {
+async function argazkiaIgo(k, fitx, pinDute = new Set()) {
   const bidea = `${ni.id}/kideak/${k.id}-${Date.now()}.webp`;
   ok(await BUCKET.upload(bidea, await irudiTxikitu(fitx, 256, true), { contentType: 'image/webp' }));
-  ok(await sb.from('kideak').update({ argazkia: bidea }).eq('id', k.id));
+  try { await kideAldatu(k, { argazkia: bidea }, pinDute); } catch (e) { await BUCKET.remove([bidea]); throw e; } // wrong PIN: drop the upload
   if (k.argazkia) await BUCKET.remove([k.argazkia]); // the old photo is no longer referenced
 }
 // The group's company for the PC invoice, with the logo inlined (the invoice is a standalone file).
@@ -588,7 +644,7 @@ async function esleipena(id) {
   const fitx = ok(await BUCKET.list(karpeta));
   const estekak = fitx.length ? ok(await BUCKET.createSignedUrls(fitx.map(f => `${karpeta}/${f.name}`), 3600)) : [];
   const ebazpena = ira ? (await sb.from('ebazpenak').select('ebazpen_eredua').eq('matxura_id', m.id).maybeSingle()).data : null;
-  const kideak = ira ? ok(await sb.from('kideak').select('izena, kargua').eq('taldea', e.taldea).order('id')) : [];
+  const kideak = ira ? ok(await sb.from('kideak').select('id, izena, kargua').eq('taldea', e.taldea).order('id')) : [];
   if (n !== bista) return;
 
   await pantaila(`
@@ -599,7 +655,7 @@ async function esleipena(id) {
     <article class="txartela matxura-xehe">
       <p class="matxura-goia"><span class="ikonoa">${IKONOA[m.kategoria] ?? '🛠️'}</span>${egoera(e.egoera)} <small>${esc(m.id)} · ${esc(KATEGORIA[m.kategoria] ?? '')} · ${'●'.repeat(m.zailtasuna ?? 0)}</small></p>
       <h1>${esc(m.izenburua)}</h1>
-      ${ira ? `<p><b>Taldea:</b> ${esc(e.profilak.izena)}${kideak.length ? ` (${kideak.map(k => esc(k.izena) + (k.kargua ? ` – ${esc(k.kargua)}` : '')).join(', ')})` : ''} · <b>Entregatua:</b> ${data(e.entrega_data)}</p>` : ''}
+      ${ira ? `<p><b>Taldea:</b> ${esc(e.profilak.izena)}${kideak.length ? ` (${kideak.map(k => esc(k.izena) + (k.kargua ? ` – ${esc(k.kargua)}` : '')).join(', ')})` : ''} · <b>Entregatua:</b> ${data(e.entrega_data)}${e.entregatzailea ? ` (${esc(kideak.find(k => k.id === e.entregatzailea)?.izena ?? '?')})` : ''}</p>` : ''}
       <blockquote><b>${esc(m.bezeroa ?? 'Bezeroa')}:</b> ${esc(m.deskribapena)}</blockquote>
       ${m.entregagarriak.length ? `<h2>Zer entregatu</h2><ul>${m.entregagarriak.map(x => `<li>${estekatu(x)}</li>`).join('')}</ul>` : ''}
       ${m.vm_behar_da ? `<p class="oharra">Makina birtuala behar da: esportatu <code>.ova</code> gisa, igo zuen Drive edo OneDrive-ra, partekatu irakaslearekin eta itsatsi esteka behean.</p>` : ''}
@@ -656,7 +712,13 @@ async function esleipena(id) {
         mezua(`Igotzen ${i + 1}/${igotzeko.length}: ${fi.name}…`, true);
         ok(await BUCKET.upload(`${karpeta}/${Date.now()}-${fi.name.replace(/[^\w.-]/g, '_')}`, fi));
       }
-      ok(await sb.from('esleipenak').update({ ibilbidea: f.ibilbidea.value, estekak: f.estekak.value, egoera: ekintza }).eq('id', e.id));
+      if (ekintza === 'entregatua') { // signed by a member with their PIN (migrazioa-07); who delivered is recorded
+        const pinak = new Set(ok(await sb.rpc('pinak_ditu')).map(Number)), sinatzaileak = ok(await sb.from('kideak').select('id, izena').order('id')).filter(k => pinak.has(k.id));
+        if (!sinatzaileak.length) { mezua('🔒 Entregatzeko, kide batek PINa izan behar du: «Gure matxurak» → Taldekideak → PINa jarri.'); throw new Error('PINik ez'); }
+        const s = await pinEskatu('Nork entregatzen du?', { kideak: sinatzaileak });
+        if (!s) throw new Error('ezeztatuta');
+        pinOk(await sb.rpc('entregatu', { p_esleipena: e.id, p_kidea: s.kidea, p_pin: s.pin, p_ibilbidea: f.ibilbidea.value, p_estekak: f.estekak.value }));
+      } else ok(await sb.from('esleipenak').update({ ibilbidea: f.ibilbidea.value, estekak: f.estekak.value, egoera: ekintza }).eq('id', e.id));
       if (ekintza === 'entregatua') soinua('ondo');
       mezua(ekintza === 'entregatua' ? '📤 Entregatuta! Irakasleak ebaluatu arte alda dezakezue.' : `💾 Gordeta${igotzeko.length ? ` (${igotzeko.length} fitxategi)` : ''}`, true);
       await esleipena(e.id);
@@ -718,12 +780,12 @@ async function entregak(argi) {
       .order('entrega_data', { ascending: false, nullsFirst: false }).order('id').then(ok),
     sb.rpc('sailkapena').then(ok),
     sb.from('ezarpenak').select('balioa').eq('gakoa', 'sailkapena').maybeSingle().then(ok),
-    sb.from('ezarpenak').select('balioa').eq('gakoa', 'irakasle_esaldiak').maybeSingle().then(ok),
+    sb.from('irakasle_esaldiak').select('*').then(ok),
     sb.from('profilak').select('id, izena').eq('rola', 'taldea').order('izena').then(ok),
     sb.from('ezarpenak').select('balioa').eq('gakoa', 'pc_prezioak').maybeSingle().then(ok), import('./tresnak/pc-datuak.js')]);
   const prezioak = prezioEzarp?.balioa?.prezioak ?? {};
   if (n !== bista) return;
-  const esaldiak = esaldiakEzarp?.balioa ?? {};
+  const nireEsaldiak = esaldiakEzarp.find(x => x.irakaslea === ni.id), libreAvatarrak = IRAKASLEAK.filter(a => !esaldiakEzarp.some(x => x.avatarra === a));
   const babesEgunak = localStorage.babeskopia ? Math.floor((Date.now() - +localStorage.babeskopia) / 864e5) : null;
   const zuzentzeko = zer.filter(e => e.egoera === 'entregatua').length;
   const notak = zer.filter(e => e.nota != null).map(e => +e.nota);
@@ -737,8 +799,11 @@ async function entregak(argi) {
       <td>${egoera(e.egoera)}</td><td>${data(e.entrega_data)}${garaiz(e) ? ' ' + ik('denbora') : ''}</td><td>${e.nota ?? ''}</td><td>${aurpegia(e.kalitatea)}</td></tr>`).join('')}</table>` + sailkapenTaula(sailk)
     : hutsik(`Oraindik ez dago esleipenik. Joan <button data-joan="Matxurak">Matxurak</button> fitxara eta esleitu matxura bat talde bati.`))
     + `<details class="txartela"><summary>${ik('editatu')} Lobbyko esaldiak (irakasleen bisitak)</summary>
-      <form id="esaldiak"><p class="laguntza">Irakasleen avatarrak noizean behin taldeen gelan agertzen dira eta hemengo esaldi bat esaten dute, zoriz. Esaldi bat lerro bakoitzeko (gehienez 40, 120 karaktere).</p>
-      ${IRAKASLEAK.map(i => `<label>${i[0].toUpperCase() + i.slice(1)} <textarea name="${i}" rows="5" placeholder="Zer moduz doa matxura?\nGogoratu epea!\nDokumentatu dena, mesedez.">${esc((esaldiak[i] ?? []).join('\n'))}</textarea></label>`).join('')}
+      <form id="esaldiak"><p class="laguntza">Zure avatarra noizean behin taldeen gelan agertzen da eta hemengo esaldi bat esaten du, zoriz. Zureak bakarrik ikusten eta aldatzen dituzu. Esaldi bat lerro bakoitzeko (gehienez 40, 120 karaktere).</p>
+      ${nireEsaldiak ? `<p><b>Zure avatarra:</b> ${nireEsaldiak.avatarra[0].toUpperCase() + nireEsaldiak.avatarra.slice(1)}</p>`
+        : libreAvatarrak.length ? `<label>Zure avatarra (behin betiko) <select name="avatarra">${libreAvatarrak.map(a => `<option value="${a}">${a[0].toUpperCase() + a.slice(1)}</option>`).join('')}</select></label>`
+        : '<p class="laguntza">Bi avatarrak hartuta daude.</p>'}
+      <label>Zure esaldiak <textarea name="esaldiak" rows="6" placeholder="Zer moduz doa matxura?\nGogoratu epea!\nDokumentatu dena, mesedez.">${esc((nireEsaldiak?.esaldiak ?? []).join('\n'))}</textarea></label>
       <button class="nagusia">${ik('gorde')} Gorde esaldiak</button></form></details>
     <details class="txartela"><summary>${ik('abisua')} Nestro askatu (benetako oztopoa)</summary>
       <p class="laguntza">Nestrok taldearen matxura ireki bat aukeratzen du zoriz: epea badu, 12 ordu kentzen dizkio; ez badu, baldintza gehigarri bat jartzen dio. Taldeak ezin du desegin. Taldearen tailerrean Nestro agertuko da.</p>
@@ -781,8 +846,10 @@ async function entregak(argi) {
   };
   app.querySelector('#esaldiak').onsubmit = ev => {
     ev.preventDefault();
-    const balioa = Object.fromEntries(IRAKASLEAK.map(i => [i, ev.target[i].value.split('\n').map(x => x.trim().slice(0, 120)).filter(Boolean).slice(0, 40)]));
-    lanean(ev.target, async () => { ok(await sb.from('ezarpenak').upsert({ gakoa: 'irakasle_esaldiak', balioa })); mezua('💾 Esaldiak gordeta', true); });
+    const avatarra = nireEsaldiak?.avatarra ?? ev.target.avatarra?.value;
+    if (!avatarra) return;
+    const esaldiak = ev.target.esaldiak.value.split('\n').map(x => x.trim().slice(0, 120)).filter(Boolean).slice(0, 40);
+    lanean(ev.target, async () => { ok(await sb.from('irakasle_esaldiak').upsert({ irakaslea: ni.id, avatarra, esaldiak })); mezua('💾 Esaldiak gordeta', true); await entregak(); });
   };
   nabarmendu(argi && `tr[data-id="${argi}"]`);
 }

@@ -1,12 +1,13 @@
 // RLS self-check: runs supabase/schema.sql on PGlite (real Postgres in WASM) with a minimal mock of
 // Supabase's auth/storage schemas, then acts as each role. Run: cd proba && npm install && npm test
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const db = new PGlite();
+const db = new PGlite({ extensions: { pgcrypto } });
 await db.exec(`
-  create role authenticated; create role anon;
+  create role authenticated; create role anon; create schema extensions;
   create schema auth;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text);
   create function auth.uid() returns uuid language sql stable
@@ -218,5 +219,46 @@ assert.equal(nr.nestro_orduak, 12); assert.match(nr.nestro_testua, /12 ordu/); a
 await gisa(t2, `update esleipenak set egoera='entregatua' where matxura_id='KAT-N1'`);
 const [n2] = await gisa(ira, `select nestro_askatu($1) as r`, [t2]);                 // nothing open left
 assert.equal(n2.r, null);
+
+// ---------- migrazioa-07: member PINs, signed deliveries, phrases per teacher ----------
+await db.exec(readFileSync(new URL('../supabase/migrazioa-07.sql', import.meta.url), 'utf8'));
+await db.exec('grant all on all tables in schema public to authenticated; grant usage on schema extensions to authenticated');
+const rpc = async (uid, sql, params) => Object.values((await gisa(uid, sql, params))[0])[0];
+assert.equal((await gisa(t1, 'select * from kide_pinak').catch(() => [])).length, 0); // hashes unreadable (no grant on Supabase; RLS without policies here)
+assert.equal(await rpc(t1, `select pin_jarri($1, '12a4')`, [ane.id]), 'PINak 4 zenbaki izan behar ditu');
+assert.equal(await rpc(t2, `select pin_jarri($1, '1234')`, [ane.id]), 'Kide hori ez da zuen taldekoa');
+assert.equal(await rpc(t1, `select pin_jarri($1, '1234')`, [ane.id]), null);
+assert.equal(await rpc(t1, `select pin_jarri($1, '9999', '0000')`, [ane.id]), 'PIN okerra');        // changing needs the old one
+assert.deepEqual((await gisa(t1, 'select * from pinak_ditu()')).map(x => +Object.values(x)[0]), [+ane.id]);
+// With a PIN, the member can't be edited or removed directly; only through kidea_aldatu with the PIN.
+assert.equal((await gisa(t1, `update kideak set avatarra = 'jon' where id = $1 returning id`, [ane.id])).length, 0);
+assert.equal((await gisa(t1, `delete from kideak where id = $1 returning id`, [ane.id])).length, 0);
+assert.equal(await rpc(t1, `select kidea_aldatu($1, '1234', '{"kargua":"Sare-arduraduna","avatarra":"toochy"}')`, [ane.id]), null);
+assert.deepEqual(Object.values((await gisa(t1, 'select kargua, avatarra from kideak where id = $1', [ane.id]))[0]), ['Sare-arduraduna', 'toochy']);
+// 5 wrong tries lock the member for 5 minutes, even for the right PIN.
+for (let i = 0; i < 5; i++) assert.equal(await rpc(t1, `select pin_egiaztatu($1, '0000')`, [ane.id]), 'PIN okerra');
+assert.match(await rpc(t1, `select pin_egiaztatu($1, '1234')`, [ane.id]), /itxaron/);
+await db.query(`update kide_pinak set blokeoa = null`);
+assert.equal(await rpc(t1, `select pin_egiaztatu($1, '1234')`, [ane.id]), null);
+await gisa(ira, `select pin_jarri($1, '4321')`, [ane.id]);                                          // teacher reset
+assert.equal(await rpc(t1, `select pin_egiaztatu($1, '4321')`, [ane.id]), null);
+// A delivery is signed: the plain update is refused; entregatu() with the PIN records who delivered.
+await gisa(ira, `insert into matxurak (id, jatorria, izenburua, deskribapena) values ('KAT-P1','katalogoa','p','p')`);
+const [ep] = await gisa(ira, `insert into esleipenak (matxura_id, taldea) values ('KAT-P1', $1) returning id`, [t1]);
+await huts(t1, `update esleipenak set egoera = 'entregatua' where id = $1`, [ep.id]);
+assert.equal(await rpc(t1, `select entregatu($1, $2, '0000', 'ib', '')`, [ep.id, ane.id]), 'PIN okerra');
+assert.equal(await rpc(t2, `select entregatu($1, $2, '4321', 'ib', '')`, [ep.id, ane.id]), 'Esleipen hori ez da zuena');
+assert.equal(await rpc(t1, `select entregatu($1, $2, '4321', 'Ibilbidea', '')`, [ep.id, ane.id]), null);
+const [sin] = await gisa(t1, `select egoera, entregatzailea, ibilbidea from esleipenak where id = $1`, [ep.id]);
+assert.deepEqual([sin.egoera, +sin.entregatzailea, sin.ibilbidea], ['entregatua', +ane.id, 'Ibilbidea']);
+await gisa(t1, `update esleipenak set ibilbidea = 'zuzenduta' where id = $1`, [ep.id]);           // re-saving a delivery stays free
+// Phrases: each teacher edits only their own row; groups read all.
+await gisa(ira, `insert into irakasle_esaldiak (avatarra, esaldiak) values ('igor', '{"Kaixo!"}')`);
+const ira2 = await erab('jonathan@ikastola.eus'); await db.query(`update profilak set rola = 'irakaslea' where id = $1`, [ira2]);
+await huts(ira2, `insert into irakasle_esaldiak (avatarra, esaldiak) values ('igor', '{"Lapurra"}')`);  // avatar already claimed
+assert.equal((await gisa(ira2, `update irakasle_esaldiak set esaldiak = '{"hack"}' returning 1`)).length, 0);
+await gisa(ira2, `insert into irakasle_esaldiak (avatarra, esaldiak) values ('jonathan', '{"Aupa!"}')`);
+await huts(t1, `insert into irakasle_esaldiak (avatarra) values ('igor')`);
+assert.deepEqual((await gisa(t1, `select avatarra, esaldiak from irakasle_esaldiak order by 1`)).map(x => [x.avatarra, x.esaldiak[0]]), [['igor', 'Kaixo!'], ['jonathan', 'Aupa!']]);
 
 console.log('RLS ok');

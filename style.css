@@ -554,3 +554,8 @@ html { overflow-x: clip; } /* the full-width workshop viewer must not cause a si
 @keyframes ik-salto { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4px) rotate(-6deg); } 70% { transform: translateY(1px); } }
 #nab button:hover img.ik, #nab button:focus-visible img.ik { animation: ik-salto .45s steps(4) 1; }
 @media (prefers-reduced-motion: reduce) { #nab button img.ik { animation: none !important; } }
+.ni-kidea { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .6rem 0 0; }
+.kide-botoiak { display: flex; gap: .4rem; flex-wrap: wrap; }
+.pin-falta { color: var(--red-txt); }
+.pin-form { display: grid; gap: .8rem; min-width: min(320px, 80vw); }
+.pin-form input[type=password] { font-size: 1.6rem; letter-spacing: .6em; text-align: center; font-variant-numeric: tabular-nums; }

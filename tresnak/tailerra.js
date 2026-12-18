@@ -58,7 +58,8 @@ console.assert(bidea([9, 0], [9, 3]).length === 3 && bidea([3, 10], [2, 12]).at(
 const ausaz = a => a[Math.floor(Math.random() * a.length)];
 const NORA = { SE: 0, NE: 1, SW: 2, NW: 3 };
 
-export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => {}, onTresna = () => {}, onLorpenak = () => {}, onMugitu = () => {}, irakasleak = ['igor', 'jonathan'] }) {
+export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => {}, onTresna = () => {}, onLorpenak = () => {}, onMugitu = () => {}, nirea = () => null, onNorZara = () => {}, irakasleak = ['igor', 'jonathan'] }) {
+  // nirea(): id of the member this PC unlocked with their PIN; only that avatar can be moved from here.
   el.innerHTML = `<div class="tailer-tresnak" role="toolbar" aria-label="Tailerraren kamera">
       <button data-zoom="-1" title="Txikiagotu" aria-label="Txikiagotu">−</button><output>100 %</output><button data-zoom="1" title="Handiagotu" aria-label="Handiagotu">+</button>
       <button data-zoom="0" title="Ikuspegi osoa">Doitu</button><small>Gurpila: zooma · Erdiko edo eskuineko botoia sakatuta: mugitu</small>
@@ -380,7 +381,8 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
   };
   cv.onclick = ev => {
     const [x, y] = puntua(ev), orain = Date.now(), p = pertsonaHemen(x, y);
-    if (p) { hautatua = p; soinua('klik'); p.bunbuiloa = { testua: p.lana?.testua ?? 'Atsedenaldia', arte: orain + 4e3 }; return; }
+    if (p) { soinua('klik'); p.bunbuiloa = { testua: p.lana?.testua ?? 'Atsedenaldia', arte: orain + 4e3 };
+      hautatua = String(p.id) === String(nirea()) ? p : null; if (!hautatua && !p.irakaslea && nirea() == null) onNorZara(); return; }
     if (taulaHemen(x, y)) { soinua('klik'); return onTaula(); }
     { const b = lorpenBox(); if (x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3]) { soinua('klik'); return onLorpenak(); } }
     if (!hautatua) { const t = tresnaHemen(x, y); if (t !== undefined) { soinua('klik'); onTresna(t); } return; }
@@ -401,7 +403,8 @@ export async function tailerra(el, { datuak, soinua = () => {}, onTaula = () => 
 
   await freskatu();
   requestAnimationFrame(begizta);
-  return { freskatu, gelditu, hautatu: id => { hautatua = pertsonak.find(p => String(p.id) === String(id)) ?? null; if (hautatua) hautatua.bunbuiloa = { testua: hautatua.lana?.testua ?? 'Atsedenaldia', arte: Date.now() + 4e3 }; },
+  return { freskatu, gelditu, hautatu: id => { const p = pertsonak.find(p => String(p.id) === String(id)); if (!p) return;
+      p.bunbuiloa = { testua: p.lana?.testua ?? 'Atsedenaldia', arte: Date.now() + 4e3 }; hautatua = String(p.id) === String(nirea()) ? p : null; },
     // A move made by a teammate on another PC (Realtime broadcast): same walk, same 45 s.
     mugitu: (id, m) => { const p = pertsonak.find(p => String(p.id) === String(id)); if (!p) return;
       const h = m.e !== undefined ? { e: ESERLEKUAK[m.e] } : { t: m.t, pose: m.pose }; if (h.e === undefined && !h.t) return;
