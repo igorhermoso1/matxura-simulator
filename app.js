@@ -321,7 +321,8 @@ async function tailerraFitxa() {
     const esaldiak = (await sb.from('ezarpenak').select('balioa').eq('gakoa', 'irakasle_esaldiak').maybeSingle().then(ok))?.balioa ?? {};
     const gabe = kideak.filter(k => !k.avatarra).map(k => esc(k.izena));
     const oharra = $('#avatarrik-gabe');
-    if (oharra) oharra.innerHTML = gabe.length ? `Avatarrik gabe: ${gabe.join(', ')}. Aukeratu bat «Gure matxurak» → Taldekideak atalean.` : '';
+    if (oharra) oharra.innerHTML = !kideak.length ? 'Tailerra hutsik dago: gehitu kideak eta aukeratu bakoitzaren avatarra «Gure matxurak» → Taldekideak atalean.'
+      : gabe.length ? `Avatarrik gabe: ${gabe.join(', ')}. Aukeratu bat «Gure matxurak» → Taldekideak atalean.` : '';
     return { kideak: kideak.map(k => ({ ...k, lana: kidearenLana(k, zer) })), esaldiak };
   };
   const { tailerra } = await import(`./tresnak/tailerra.js${V}`);
